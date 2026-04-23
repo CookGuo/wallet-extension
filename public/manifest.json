@@ -17,6 +17,13 @@
     "service_worker": "background.js",
     "type": "module"
   },
+  "sandbox": {
+    "pages": ["sandbox.html"]
+  },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'self';",
+    "sandbox": "sandbox allow-scripts; script-src 'self' 'unsafe-inline' 'unsafe-eval'; child-src 'self';"
+  },
   "content_scripts": [
     {
       "matches": ["<all_urls>"],

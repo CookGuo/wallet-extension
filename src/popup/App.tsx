@@ -2,9 +2,6 @@ import React, { useEffect } from 'react'
 import { Routes, Route, Navigate, useNavigate } from 'react-router-dom'
 import { useWalletStore } from './store/walletStore'
 import Welcome from './pages/Welcome'
-import CreateWallet from './pages/CreateWallet'
-import ImportWallet from './pages/ImportWallet'
-import ImportPrivateKey from './pages/ImportPrivateKey'
 import Unlock from './pages/Unlock'
 import Home from './pages/Home'
 import Send from './pages/Send'
@@ -12,11 +9,11 @@ import Receive from './pages/Receive'
 import Settings from './pages/Settings'
 import AccountManager from './pages/AccountManager'
 import AddNetwork from './pages/AddNetwork'
-import ExportSecrets from './pages/ExportSecrets'
 import RpcSettings from './pages/RpcSettings'
 import DAppConnect from './pages/DAppConnect'
 import TxConfirm from './pages/TxConfirm'
 import SignRequest from './pages/SignRequest'
+import IframeRoute from './components/IframeRoute'
 
 export default function App() {
   const { isInitialized, isUnlocked, loadState, loading, pendingRequests } = useWalletStore()
@@ -88,24 +85,27 @@ export default function App() {
   }
 
   return (
-    <Routes>
-      <Route path="/welcome" element={<Welcome />} />
-      <Route path="/create-wallet" element={<CreateWallet />} />
-      <Route path="/import-wallet" element={<ImportWallet />} />
-      <Route path="/import-private-key" element={<ImportPrivateKey />} />
-      <Route path="/unlock" element={<Unlock />} />
-      <Route path="/home" element={<Home />} />
-      <Route path="/send" element={<Send />} />
-      <Route path="/receive" element={<Receive />} />
-      <Route path="/settings" element={<Settings />} />
-      <Route path="/accounts" element={<AccountManager />} />
-      <Route path="/add-network" element={<AddNetwork />} />
-      <Route path="/export" element={<ExportSecrets />} />
-      <Route path="/rpc-settings" element={<RpcSettings />} />
-      <Route path="/dapp-connect" element={<DAppConnect />} />
-      <Route path="/tx-confirm" element={<TxConfirm />} />
-      <Route path="/sign-request" element={<SignRequest />} />
-      <Route path="*" element={<Navigate to="/welcome" replace />} />
-    </Routes>
+    <>
+      <IframeRoute />
+      <Routes>
+        <Route path="/welcome" element={<Welcome />} />
+        <Route path="/create-wallet/*" element={<div className="h-full" />} />
+        <Route path="/import-wallet" element={<div className="h-full" />} />
+        <Route path="/import-private-key" element={<div className="h-full" />} />
+        <Route path="/unlock" element={<Unlock />} />
+        <Route path="/home" element={<Home />} />
+        <Route path="/send" element={<Send />} />
+        <Route path="/receive" element={<Receive />} />
+        <Route path="/settings" element={<Settings />} />
+        <Route path="/accounts" element={<AccountManager />} />
+        <Route path="/add-network" element={<AddNetwork />} />
+        <Route path="/export/*" element={<div className="h-full" />} />
+        <Route path="/rpc-settings" element={<RpcSettings />} />
+        <Route path="/dapp-connect" element={<DAppConnect />} />
+        <Route path="/tx-confirm" element={<TxConfirm />} />
+        <Route path="/sign-request" element={<SignRequest />} />
+        <Route path="*" element={<Navigate to="/welcome" replace />} />
+      </Routes>
+    </>
   )
 }

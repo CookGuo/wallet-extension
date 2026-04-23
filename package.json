@@ -15,11 +15,15 @@
     "json-rpc-engine": "^6.1.0",
     "json-rpc-middleware-stream": "^5.0.1",
     "obj-multiplex": "^1.0.0",
+    "post-message-stream": "^3.0.0",
+    "promise-to-callback": "^1.0.0",
     "pump": "^3.0.4",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "react-router-dom": "^6.28.1",
     "readable-stream": "^4.7.0",
+    "safe-event-emitter": "^1.0.1",
+    "ses": "^2.0.0",
     "zustand": "^5.0.3"
   },
   "devDependencies": {

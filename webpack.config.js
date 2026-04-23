@@ -11,6 +11,8 @@ module.exports = (env, argv) => {
   return {
     entry: {
       popup: './src/popup/index.tsx',
+      ses: './src/ses/index.ts',
+      sandbox: './src/sandbox/index.ts',
       background: './src/background/index.ts',
       content: './src/content/index.ts',
       inpage: './src/inpage/index.ts',
@@ -57,9 +59,21 @@ module.exports = (env, argv) => {
         filename: 'popup.html',
         chunks: ['popup'],
       }),
+      new HtmlWebpackPlugin({
+        template: './public/ses.html',
+        filename: 'ses.html',
+        chunks: ['ses'],
+      }),
+      new HtmlWebpackPlugin({
+        template: './public/sandbox.html',
+        filename: 'sandbox.html',
+        chunks: ['sandbox'],
+      }),
       new CopyWebpackPlugin({
         patterns: [
           { from: 'public/manifest.json', to: 'manifest.json' },
+          { from: 'public/ses-init.js', to: 'ses-init.js' },
+          { from: 'node_modules/ses/dist/ses.umd.min.js', to: 'vendor/ses.umd.min.js' },
           { from: 'public/icons', to: 'icons', noErrorOnMissing: true },
         ],
       }),
