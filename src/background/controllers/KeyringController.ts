@@ -16,7 +16,7 @@ export class KeyringController {
   private password = '';
 
   async createVault(mnemonic: string, password: string): Promise<void> {
-    this.hdKeyring = new HDKeyring(mnemonic);
+    this.hdKeyring = await HDKeyring.create(mnemonic);
     this.simpleKeyring = new SimpleKeyring();
     this.password = password;
     this.isUnlocked = true;
@@ -32,7 +32,7 @@ export class KeyringController {
     this.isUnlocked = true;
 
     if (payload.hd) {
-      this.hdKeyring = new HDKeyring(payload.hd.mnemonic, payload.hd.accounts);
+      this.hdKeyring = await HDKeyring.create(payload.hd.mnemonic, payload.hd.accounts);
     }
     if (payload.simple) {
       this.simpleKeyring = new SimpleKeyring(payload.simple);
@@ -64,14 +64,14 @@ export class KeyringController {
   async addAccount(): Promise<Account> {
     this.assertUnlocked();
     if (!this.hdKeyring) throw new Error('No HD keyring');
-    const account = this.hdKeyring.addAccount();
+    const account = await this.hdKeyring.addAccount();
     await this.persistVault();
     return account;
   }
 
   async importPrivateKey(privateKey: string, name?: string): Promise<Account> {
     this.assertUnlocked();
-    const account = this.simpleKeyring.importPrivateKey(privateKey, name);
+    const account = await this.simpleKeyring.importPrivateKey(privateKey, name);
     await this.persistVault();
     return account;
   }

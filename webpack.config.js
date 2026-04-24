@@ -13,6 +13,7 @@ module.exports = (env, argv) => {
       popup: './src/popup/index.tsx',
       ses: './src/ses/index.ts',
       sandbox: './src/sandbox/index.ts',
+      offscreen: './src/offscreen/index.ts',
       background: './src/background/index.ts',
       content: './src/content/index.ts',
       inpage: './src/inpage/index.ts',
@@ -68,6 +69,11 @@ module.exports = (env, argv) => {
         template: './public/sandbox.html',
         filename: 'sandbox.html',
         chunks: ['sandbox'],
+      }),
+      new HtmlWebpackPlugin({
+        template: './public/offscreen.html',
+        filename: 'offscreen.html',
+        chunks: ['offscreen'],
       }),
       new CopyWebpackPlugin({
         patterns: [

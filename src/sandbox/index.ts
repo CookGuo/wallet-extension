@@ -1,10 +1,37 @@
-// 最小方案：sandbox.html 当前只验证 sandbox/runtime 已就绪。
-// 后续如果要接入真正的 Compartment、代码字符串求值或更强隔离能力，再从这里扩展。
-window.parent.postMessage(
-  {
-    channel: 'evm-wallet-sandbox',
-    type: 'sandbox-ready',
-    lockdownApplied: (window as Window & { __SES_LOCKDOWN_APPLIED__?: boolean }).__SES_LOCKDOWN_APPLIED__ === true,
-  },
-  '*',
-);
+import * as bip39 from '@scure/bip39';
+import { wordlist } from '@scure/bip39/wordlists/english';
+import { HDKey } from '@scure/bip32';
+import { ethers } from 'ethers';
+import { HD_PATH_BASE } from '@shared/constants';
+import type { CryptoCompartmentApi } from '@background/ses/cryptoTypes';
+import { cryptoCompartmentSource } from '@background/ses/cryptoCompartmentSource';
+import { setupConnection } from './setupConnection';
+
+type SesGlobal = typeof globalThis & {
+  harden?: <T>(value: T) => T;
+  Compartment?: new (options?: Record<string, unknown>) => {
+    evaluate: <T = unknown>(source: string) => T;
+  };
+};
+
+const sesGlobal = globalThis as SesGlobal;
+
+if (!sesGlobal.Compartment || !sesGlobal.harden) {
+  throw new Error('SES runtime is not available in sandbox page');
+}
+
+const compartment = new sesGlobal.Compartment({
+  globals: sesGlobal.harden({
+    bip39,
+    wordlist,
+    HDKey,
+    ethers,
+    HD_PATH_BASE,
+  }),
+  __options__: true,
+});
+
+const cryptoApi = compartment.evaluate<CryptoCompartmentApi>(cryptoCompartmentSource);
+const connection = setupConnection(cryptoApi);
+
+window.addEventListener('unload', () => connection.destroy());

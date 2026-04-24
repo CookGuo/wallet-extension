@@ -1,5 +1,5 @@
-import { ethers } from 'ethers';
 import type { Account } from '../../shared/types';
+import { importPrivateKeyInSandbox } from '../ses/cryptoCompartment';
 
 export interface SimpleKeyringData {
   accounts: Account[];
@@ -19,23 +19,21 @@ export class SimpleKeyring {
     }
   }
 
-  importPrivateKey(privateKey: string, name?: string): Account {
-    const normalized = privateKey.startsWith('0x') ? privateKey : `0x${privateKey}`;
-    const wallet = new ethers.Wallet(normalized);
-    const addr = wallet.address.toLowerCase();
+  async importPrivateKey(privateKey: string, name?: string): Promise<Account> {
+    const derived = await importPrivateKeyInSandbox(
+      privateKey,
+      this.accounts.length,
+      name,
+    );
+    const addr = derived.account.address.toLowerCase();
 
     if (this.privateKeys.has(addr)) {
       return this.accounts.find((a) => a.address.toLowerCase() === addr)!;
     }
 
-    const account: Account = {
-      address: wallet.address,
-      index: this.accounts.length,
-      name: name ?? `Imported ${this.accounts.length + 1}`,
-      type: 'imported',
-    };
+    const account: Account = derived.account;
     this.accounts.push(account);
-    this.privateKeys.set(addr, normalized);
+    this.privateKeys.set(addr, derived.privateKey);
     return account;
   }
 

@@ -90,6 +90,9 @@ export const PORT_NAME_CONTENT       = 'evm-wallet-content';
 export const PORT_NAME_UI            = 'evm-wallet-ui';
 export const MUX_CONTROLLER_CHANNEL  = 'controller';
 export const MUX_NOTIFICATION_CHANNEL = 'notification';
+export const PORT_NAME_SANDBOX_BG = 'evm-wallet-sandbox-bg';
+export const MUX_SANDBOX_CONTROLLER_CHANNEL = 'sandbox-controller';
+export const OFFSCREEN_DOCUMENT_PATH = 'offscreen.html';
 
 export const ERC20_TRANSFER_ABI = [
   'function transfer(address to, uint256 amount) returns (bool)',
