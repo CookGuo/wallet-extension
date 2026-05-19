@@ -190,7 +190,7 @@ function GasModal({
         <div className="w-10 h-1 bg-white/20 rounded-full mx-auto -mt-2 mb-1" />
         <h3 className="text-white font-bold text-lg">Gas 费用设置</h3>
 
-        {/* Base fee 信息 */}
+        {/* 基础费用信息 */}
         <div className="flex justify-between text-xs text-white/40 px-1">
           <span>当前 Base Fee</span>
           <span>{baseFeeGwei.toFixed(4)} Gwei</span>
@@ -255,7 +255,7 @@ function GasModal({
           </div>
         )}
 
-        {/* EIP-1559 说明 */}
+        {/* 费用计算说明 */}
         <p className="text-white/25 text-xs px-1">
           实际支付 = min(maxFee, baseFee + priority) × gasUsed，多余退回。
         </p>
@@ -363,7 +363,7 @@ export default function Send() {
       try {
         let params: TxParams;
         if (isToken && isValidAddress(tokenAddress)) {
-          // bgAPI 里没有 wallet_buildERC20Transfer，所以改为本地构造
+          // 后台接口里没有 wallet_buildERC20Transfer，所以改为本地构造
           const { ethers } = await import('ethers');
           const iface = new ethers.Interface(ERC20_TRANSFER_ABI);
           const data = iface.encodeFunctionData('transfer', [to, parseEther(amount)]);
@@ -406,7 +406,7 @@ export default function Send() {
           setError(`余额不足，还差约 ${ethersFormatEther(shortfall)} ${symbol}（含 Gas 费用）`);
           return;
         }
-      } catch { /* parseEther 失败时跳过，后端会报错 */ }
+      } catch { /* 金额解析失败时跳过，后台会报错 */ }
     }
 
     setLoading(true);
@@ -511,7 +511,7 @@ export default function Send() {
             value={amount} onChange={(e) => setAmount(e.target.value)} />
         </div>
 
-        {/* Gas 行 */}
+        {/* 燃料费行 */}
         <button
           className="card flex items-center justify-between hover:bg-white/10 transition-colors w-full text-left"
           onClick={() => setShowGasModal(true)}

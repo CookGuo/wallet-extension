@@ -33,7 +33,7 @@ export default function ExportSecrets() {
   };
 
   // 私钥明文仅保留在内存中用于画布渲染；助记词同理
-  // DOM 中不会出现任何文本节点，只有一个画布元素
+  // 页面结构中不会出现任何文本节点，只有一个画布元素
 
   return (
     <div className="flex flex-col h-full overflow-hidden p-6">

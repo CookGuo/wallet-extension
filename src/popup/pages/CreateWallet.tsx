@@ -129,7 +129,7 @@ export default function CreateWallet() {
               {step === 'generate' ? '请安全保存以下助记词，它是恢复钱包的唯一方式。' : '请再次确认你已妥善备份：'}
             </p>
 
-            {/* 使用画布渲染，DOM 中不保留明文内容 */}
+            {/* 使用画布渲染，页面结构中不保留明文内容 */}
             <SecretCanvas text={mnemonic} type="mnemonic" />
 
             <button className="btn-secondary" onClick={handleCopy}>

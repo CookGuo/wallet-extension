@@ -39,11 +39,11 @@ export interface TxRecord {
   type?: number;              // 0 = 传统交易，2 = EIP-1559
   gasUsed?: string;
   gasLimit?: string;
-  maxFeePerGas?: string;      // wei，EIP-1559
-  maxPriorityFeePerGas?: string; // wei，EIP-1559
-  gasPrice?: string;          // wei，传统交易
-  effectiveGasPrice?: string; // wei，确认后填充
-  gasFeeWei?: string;         // gasUsed × effectiveGasPrice，确认后填充
+  maxFeePerGas?: string;      // 以太坊新费用机制，单位 wei
+  maxPriorityFeePerGas?: string; // 以太坊新费用机制，单位 wei
+  gasPrice?: string;          // 传统交易的价格，单位 wei
+  effectiveGasPrice?: string; // 确认后填充，单位 wei
+  gasFeeWei?: string;         // 交易已用燃料费 × 实际单价，确认后填充
   failReason?: string;
 }
 

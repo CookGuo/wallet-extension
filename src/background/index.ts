@@ -63,7 +63,7 @@ async function broadcastStateUpdate() {
 }
 
 // 等待用户在 popup 中批准的 DApp 请求
-// resolve/reject 保存在内存中；payload 也会持久化到会话存储中
+// 成功/失败回调保存在内存中；payload 也会持久化到会话存储中
 // 这样弹窗关闭后重新打开仍然能读到它们
 const pendingRequests = new Map<
   string,
@@ -143,7 +143,7 @@ const handleDAppMessage = createDAppHandler({
   hasUiConnections: () => uiNotificationStreams.size > 0,
 });
 
-// UI 方法名 → bgAPI 方法映射
+// 界面方法名 → 后台接口映射
 const UI_METHOD_MAP: Record<string, keyof typeof bgAPI> = {
   wallet_getState:            'getState',
   wallet_generateMnemonic:    'generateMnemonic',
@@ -211,9 +211,7 @@ chrome.runtime.onConnect.addListener((port) => {
       try {
         const result = await (bgAPI[uiMethod] as (p: unknown) => Promise<unknown>)(req.params);
         ctrlStream.write({ id: req.id, result });
-        // 在任意变更后推送更新状态，保证弹窗保持同步
-        // 不是所有 UI 调用都需要通知更新
-        // broadcastStateUpdate().catch(() => {});
+        // 如需在任意变更后推送状态，可恢复同步通知逻辑
       } catch (e) {
         ctrlStream.write({ id: req.id, error: (e as Error).message });
       }

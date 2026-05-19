@@ -96,7 +96,7 @@ export default function RpcSettings() {
       <p className="text-white/50 text-sm mb-6">配置 API Key 获得更快、更准确的链上数据</p>
 
       <div className="flex-1 min-h-0 overflow-y-auto pr-1">
-      {/* Alchemy 配置 */}
+      {/* 节点服务配置 */}
       <div className="card flex flex-col gap-4 mb-4">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 bg-indigo-500/20 rounded-xl flex items-center justify-center text-xl">⚗️</div>
@@ -127,7 +127,7 @@ export default function RpcSettings() {
         )}
       </div>
 
-      {/* Etherscan 配置 */}
+      {/* 区块浏览器配置 */}
       <div className="card flex flex-col gap-4 mb-6">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 bg-blue-500/20 rounded-xl flex items-center justify-center text-xl">🔍</div>

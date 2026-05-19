@@ -227,7 +227,7 @@ export class TxController {
       );
       return undefined;
     } catch (e: unknown) {
-      // ethers 会从错误中解析回滚原因
+      // 相关库会从错误中解析回滚原因
       const err = e as { reason?: string; data?: string; message?: string };
       if (err.reason) return err.reason;
       // 尝试解析自定义错误或原始消息

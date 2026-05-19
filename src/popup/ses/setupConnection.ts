@@ -36,13 +36,13 @@ export function setupSesHostConnection(
   const mux = setupMultiplex(postMessageStream)
 
   const uiHostStream = mux.createStream('ui-host')
-  // createMetaRPCHandler 表示负责处理函数调用的一方
+  // 负责处理函数调用的一方
   uiHostStream.on('data', createMetaRPCHandler(bindApi(apiForUi), uiHostStream))
 
   const bgHostStream = mux.createStream('bg-host')
   bgHostStream.on('data', createMetaRPCHandler(bindApi(apiForBg), bgHostStream))
 
-  // createAsyncRPCClient 表示负责发起函数调用的一方
+  // 负责发起函数调用的一方
   const iframeHostStream = mux.createStream('iframe-host')
   const iframeConnection: SesIframeConnection = createAsyncRPCClient(
     iframeHostStream

@@ -11,7 +11,7 @@ import '@popup/styles/global.css';
 
 async function bootstrap() {
   // 最小方案：ses.html 直接承载敏感 React 页面。
-  // sandbox.html 当前仅作为隐藏运行时预留，不参与这条展示链路。
+  // 隐藏运行时当前仅作预留，不参与这条展示链路。
   initializeSESEnvironment();
 
 

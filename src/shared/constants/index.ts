@@ -1,6 +1,6 @@
 import type { Network } from '../types';
 
-// Alchemy 网址模板，填入 API 密钥后即可启用
+// 节点服务商网址模板，填入密钥后即可启用
 export const ALCHEMY_RPC_TEMPLATES: Record<number, string> = {
   1:        'https://eth-mainnet.g.alchemy.com/v2/{KEY}',
   11155111: 'https://eth-sepolia.g.alchemy.com/v2/{KEY}',
@@ -23,7 +23,7 @@ export const RPC_FALLBACKS: Record<number, string[]> = {
   42161:    ['https://arb1.arbitrum.io/rpc', 'https://arbitrum.publicnode.com'],
 };
 
-// 可稳定支持 eth_sendRawTransaction 的节点（不需要 API 密钥）
+// 可稳定支持发送原始交易的节点（不需要密钥）
 export const BROADCAST_RPC: Record<number, string> = {
   1:        'https://ethereum.publicnode.com',
   11155111: 'https://ethereum-sepolia-rpc.publicnode.com',
@@ -33,7 +33,7 @@ export const BROADCAST_RPC: Record<number, string> = {
 };
 export const ETHERSCAN_V2_API = 'https://api.etherscan.io/v2/api';
 
-// Etherscan V2 支持的 ChainId（使用 V2 入口而不是各链单独网址）
+// 区块浏览器 V2 支持的 ChainId（使用 V2 入口而不是各链单独网址）
 export const ETHERSCAN_V2_CHAINS = new Set([1, 11155111, 56, 137, 42161, 10, 8453]);
 
 export const DEFAULT_NETWORKS: Network[] = [
