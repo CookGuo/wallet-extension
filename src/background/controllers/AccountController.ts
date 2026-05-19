@@ -1,4 +1,5 @@
 import type { Account } from '../../shared/types';
+import { getPersistentValue, setPersistentValue } from '../store/PersistentStore';
 
 const SELECTED_ADDR_KEY = 'wallet_selected_address';
 
@@ -6,8 +7,7 @@ export class AccountController {
   private selectedAddress: string | null = null;
 
   async init(): Promise<void> {
-    const result = await chrome.storage.local.get(SELECTED_ADDR_KEY);
-    this.selectedAddress = result[SELECTED_ADDR_KEY] ?? null;
+    this.selectedAddress = await getPersistentValue<string>(SELECTED_ADDR_KEY);
   }
 
   getSelectedAddress(): string | null {
@@ -18,13 +18,13 @@ export class AccountController {
     const exists = accounts.find((a) => a.address.toLowerCase() === address.toLowerCase());
     if (!exists) throw new Error('Account not found');
     this.selectedAddress = exists.address;
-    await chrome.storage.local.set({ [SELECTED_ADDR_KEY]: this.selectedAddress });
+    await setPersistentValue(SELECTED_ADDR_KEY, this.selectedAddress);
   }
 
   async setDefaultAccount(accounts: Account[]): Promise<void> {
     if (!this.selectedAddress && accounts.length > 0) {
       this.selectedAddress = accounts[0].address;
-      await chrome.storage.local.set({ [SELECTED_ADDR_KEY]: this.selectedAddress });
+      await setPersistentValue(SELECTED_ADDR_KEY, this.selectedAddress);
     }
   }
 }

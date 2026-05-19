@@ -8,7 +8,7 @@ export function shortenAddress(address: string, chars = 4): string {
 
 export function formatEther(wei: bigint | string, decimals = 8): string {
   const value = typeof wei === 'string' ? BigInt(wei) : wei;
-  // Use integer arithmetic to avoid float precision loss
+  // 使用整数运算，避免浮点精度损失
   const factor = BigInt(10 ** decimals);
   const eth18 = BigInt(1e18.toString());
   const scaled = (value * factor) / eth18;

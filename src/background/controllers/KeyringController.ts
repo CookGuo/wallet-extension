@@ -88,10 +88,10 @@ export class KeyringController {
   async getMnemonic(password: string): Promise<string> {
     this.assertUnlocked();
     if (!this.hdKeyring) throw new Error('No HD keyring');
-    // Re-decrypt vault with the supplied password — this is the canonical password check
+    // 用传入密码重新解密 vault，这是标准的密码校验方式
     const vault = await loadVault();
     if (!vault) throw new Error('No vault found');
-    await decryptVault<VaultPayload>(vault, password); // throws 'Invalid password' if wrong
+    await decryptVault<VaultPayload>(vault, password); // 如果密码错误会抛出“密码无效”
     return this.hdKeyring.getMnemonic();
   }
 

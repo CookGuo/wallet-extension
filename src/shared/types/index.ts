@@ -12,7 +12,7 @@ export interface Network {
   rpcUrl: string;
   symbol: string;
   explorerUrl?: string;
-  explorerApiUrl?: string;  // Etherscan-compatible API endpoint
+  explorerApiUrl?: string;  // 兼容 Etherscan 的 API 入口
   isTestnet?: boolean;
 }
 
@@ -36,14 +36,14 @@ export interface TxRecord {
   chainId: number;
   status: 'pending' | 'confirmed' | 'failed';
   timestamp: number;
-  type?: number;              // 0 = Legacy, 2 = EIP-1559
+  type?: number;              // 0 = 传统交易，2 = EIP-1559
   gasUsed?: string;
   gasLimit?: string;
-  maxFeePerGas?: string;      // wei, EIP-1559
-  maxPriorityFeePerGas?: string; // wei, EIP-1559
-  gasPrice?: string;          // wei, Legacy
-  effectiveGasPrice?: string; // wei, filled after confirmation
-  gasFeeWei?: string;         // gasUsed * effectiveGasPrice, filled after confirmation
+  maxFeePerGas?: string;      // wei，EIP-1559
+  maxPriorityFeePerGas?: string; // wei，EIP-1559
+  gasPrice?: string;          // wei，传统交易
+  effectiveGasPrice?: string; // wei，确认后填充
+  gasFeeWei?: string;         // gasUsed × effectiveGasPrice，确认后填充
   failReason?: string;
 }
 
@@ -52,6 +52,8 @@ export interface VaultData {
   salt: string;
   iv: string;
 }
+
+export type UiSurfaceMode = 'popup' | 'sidepanel';
 
 export type MessageMethod =
   | 'wallet_createVault'
@@ -72,6 +74,8 @@ export type MessageMethod =
   | 'wallet_signMessage'
   | 'wallet_signTypedData'
   | 'wallet_getTransactionHistory'
+  | 'wallet_upsertTransactionHistory'
+  | 'wallet_clearTransactionHistory'
   | 'wallet_estimateGas'
   | 'wallet_getGasPrice'
   | 'wallet_getBalance'

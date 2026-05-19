@@ -5,7 +5,7 @@ import { createStreamMiddleware } from 'json-rpc-middleware-stream';
 import { WindowPostMessageStream } from '../shared/utils/WindowPostMessageStream';
 import { MUX_PROVIDER_CHANNEL, MUX_CONTROL_CHANNEL } from '../shared/constants';
 
-// ── Stream setup ─────────────────────────────────────────────────────────────
+// ── 流初始化 ─────────────────────────────────────────────────────────────
 const pageStream = new WindowPostMessageStream('inpage', 'content');
 const mux = new ObjectMultiplex();
 pump(mux, pageStream, mux, (err) => {
@@ -15,7 +15,7 @@ pump(mux, pageStream, mux, (err) => {
 const providerStream = mux.createStream(MUX_PROVIDER_CHANNEL);
 const controlStream  = mux.createStream(MUX_CONTROL_CHANNEL);
 
-// ── JSON-RPC engine ───────────────────────────────────────────────────────────
+// ── JSON-RPC 引擎 ───────────────────────────────────────────────────────────
 const streamMiddleware = createStreamMiddleware();
 pump(streamMiddleware.stream, providerStream, streamMiddleware.stream, (err) => {
   if (err) console.warn('[EVM Wallet] rpc stream error:', err?.message);
@@ -25,7 +25,7 @@ const rpcEngine = new JsonRpcEngine();
 rpcEngine.push(createIdRemapMiddleware());
 rpcEngine.push(streamMiddleware.middleware);
 
-// ── Provider ──────────────────────────────────────────────────────────────────
+// ── Provider 实现 ────────────────────────────────────────────────────────────
 class EVMProvider {
   public isMetaMask = true;
   public isEVMWallet = true;
@@ -36,7 +36,7 @@ class EVMProvider {
   private _listeners: Record<string, Array<(...args: unknown[]) => void>> = {};
 
   constructor() {
-    // Listen for events pushed from background via control channel
+    // 监听后台通过 control 通道推送的事件
     controlStream.on('data', (msg: { event: string; data: unknown }) => {
       if (msg?.event) this._emit(msg.event, msg.data);
     });
@@ -52,7 +52,7 @@ class EVMProvider {
       const accounts = await this.request({ method: 'eth_accounts' }) as string[];
       this.selectedAddress = accounts[0] ?? null;
     } catch {
-      // not yet connected
+      // 还未连接
     }
   }
 
@@ -71,7 +71,7 @@ class EVMProvider {
     });
   }
 
-  // Legacy sendAsync (web3.js compatibility)
+  // 兼容旧版 web3.js 的 sendAsync
   sendAsync(
     payload: { id: number | string; method: string; params?: unknown[] },
     callback: (err: Error | null, result?: { id: number | string; jsonrpc: string; result: unknown }) => void
@@ -81,7 +81,7 @@ class EVMProvider {
       .catch((err) => callback(err as Error));
   }
 
-  // Legacy send
+  // 兼容旧版 send
   send(
     methodOrPayload: string | { method: string; params?: unknown[] },
     paramsOrCallback?: unknown[] | ((err: Error | null, result?: unknown) => void)
@@ -127,7 +127,7 @@ class EVMProvider {
 
 const provider = new EVMProvider();
 
-// EIP-6963: announce provider
+// 按 EIP-6963 规范广播 provider
 function announceProvider() {
   const info = {
     uuid: '00000000-0000-0000-0000-000000000001',
@@ -156,5 +156,5 @@ try {
     });
   }
 } catch {
-  // another extension locked the property
+  // 其他扩展锁定了该属性
 }

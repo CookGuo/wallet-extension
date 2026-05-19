@@ -1,4 +1,5 @@
 import type { VaultData } from '../../shared/types';
+import { getPersistentValue, removePersistentValue, setPersistentValue } from './PersistentStore';
 
 async function deriveKey(password: string, salt: Uint8Array): Promise<CryptoKey> {
   const enc = new TextEncoder();
@@ -71,14 +72,14 @@ const VAULT_KEY = 'wallet_vault';
 const ACCOUNTS_KEY = 'wallet_accounts_meta';
 
 export async function saveVault(vault: VaultData): Promise<void> {
-  await chrome.storage.local.set({ [VAULT_KEY]: vault });
+  await setPersistentValue(VAULT_KEY, vault);
 }
 
 export async function loadVault(): Promise<VaultData | null> {
-  const result = await chrome.storage.local.get(VAULT_KEY);
-  return result[VAULT_KEY] ?? null;
+  return getPersistentValue<VaultData>(VAULT_KEY);
 }
 
 export async function clearVault(): Promise<void> {
-  await chrome.storage.local.remove([VAULT_KEY, ACCOUNTS_KEY]);
+  await removePersistentValue(VAULT_KEY);
+  await removePersistentValue(ACCOUNTS_KEY);
 }

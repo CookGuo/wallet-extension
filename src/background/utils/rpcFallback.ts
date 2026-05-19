@@ -25,9 +25,15 @@ function isRetryableError(e: unknown): boolean {
 
   return (
     topCode === 429 ||
+    topCode === 401 ||
+    topCode === 403 ||
     nestedCode === 429 ||
+    nestedCode === 401 ||
+    nestedCode === 403 ||
     nestedCode === -32603 ||
     msg.includes('429') ||
+    msg.includes('401') ||
+    msg.includes('403') ||
     msg.includes('rate') ||
     msg.includes('limit') ||
     msg.includes('internal error') ||
@@ -35,7 +41,9 @@ function isRetryableError(e: unknown): boolean {
     msg.includes('network') ||
     msg.includes('failed to fetch') ||
     msg.includes('server_error') ||
-    msg.includes('econnrefused')
+    msg.includes('econnrefused') ||
+    msg.includes('api key disabled') ||
+    msg.includes('tenant disabled')
   );
 }
 

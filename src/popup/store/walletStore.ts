@@ -106,7 +106,7 @@ export const useWalletStore = create<WalletStore>((set) => ({
   exportPrivateKey: (address, password) => bgAPI.exportPrivateKey(address, password),
 }));
 
-// Keep store in sync with background state push (accountsChanged, chainChanged, pending requests, etc.)
+// 让 store 与后台推送的状态保持同步（accountsChanged、chainChanged、pendingRequests 等）
 onStateUpdate((state) => {
   useWalletStore.setState({ ...state });
 });

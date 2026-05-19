@@ -4,6 +4,7 @@ import type { KeyringController } from './KeyringController';
 import type { TxParams, TxRecord } from '../../shared/types';
 import { ERC20_TRANSFER_ABI } from '../../shared/constants';
 import { withFallback } from '../utils/rpcFallback';
+import { getPersistentValue, removePersistentValue, setPersistentValue } from '../store/PersistentStore';
 
 const TX_HISTORY_KEY = 'wallet_tx_history';
 
@@ -70,7 +71,7 @@ export class TxController {
           data: params.data ?? '0x',
         }).catch(() => BigInt(21000)),
       ]);
-      // 1.5x buffer — prevents out-of-gas on complex contracts
+      // 1.5 倍缓冲，避免复杂合约执行时燃料费不足
       return { feeData: fee, nonce: n, gasLimit: (est * BigInt(15)) / BigInt(10) };
     });
 
@@ -95,8 +96,8 @@ export class TxController {
     const signedTx = await this.keyringCtrl.signTransaction(params.from, tx);
     console.log(`[sendTx] signed, broadcasting…`);
 
-    // Broadcast — do NOT use withFallback here; retry on different nodes would
-    // result in duplicate or rejected broadcasts. Try primary first, then once fallback.
+    // 广播时不要使用 withFallback；不同节点重试会导致重复广播或被拒绝。
+    // 这里先尝试主节点，再只做一次备用尝试。
     const hash = await this.broadcastOnce(signedTx);
 
     const record: TxRecord = {
@@ -119,20 +120,37 @@ export class TxController {
     return hash;
   }
 
+  async upsertHistory(record: TxRecord): Promise<void> {
+    const history = await this.getHistory();
+    const idx = history.findIndex((r) => r.hash === record.hash);
+    if (idx >= 0) {
+      history[idx] = { ...history[idx], ...record };
+    } else {
+      history.unshift(record);
+    }
+    await this.persistHistory(history);
+  }
+
+  async clearHistory(): Promise<void> {
+    await removePersistentValue(TX_HISTORY_KEY);
+  }
+
   private async broadcastOnce(signedTx: string): Promise<string> {
     const chainId = this.networkCtrl.getChainId();
-    const { BROADCAST_RPC } = await import('../../shared/constants');
+    const { BROADCAST_RPC, RPC_FALLBACKS } = await import('../../shared/constants');
     const { getAlchemyUrl } = await import('../store/ApiKeyStore');
     const { makeProvider } = await import('../utils/rpcFallback');
 
     const alchemyUrl = await getAlchemyUrl(chainId);
     const broadcastNode = BROADCAST_RPC[chainId];
+    const knownFallbacks = RPC_FALLBACKS[chainId] ?? [];
 
-    // Priority: Alchemy (user's key) → dedicated broadcast node → primary RPC
+    // 优先级：Alchemy（用户的密钥）→ 专用广播节点 → 主 RPC
     const candidates = [
       alchemyUrl,
       broadcastNode,
       this.networkCtrl.getRpcUrl(),
+      ...knownFallbacks,
     ].filter((u, i, arr) => u && arr.indexOf(u) === i) as string[];
 
     console.log(`[broadcast] chain=${chainId} candidates=[${candidates.join(', ')}]`);
@@ -147,7 +165,7 @@ export class TxController {
       } catch (e) {
         const msg = ((e as Error).message ?? '').toLowerCase();
         console.warn(`[broadcast] ${url} failed: ${(e as Error).message?.slice(0, 120)}`);
-        // Hard errors mean the tx itself is invalid — no point trying other nodes
+        // 硬错误说明交易本身无效，没必要再试其他节点
         if (
           msg.includes('nonce too low') ||
           msg.includes('already known') ||
@@ -179,11 +197,11 @@ export class TxController {
           return;
         }
 
-        // Transaction failed — try to get revert reason
+        // 交易失败，尝试获取回滚原因
         const reason = await this.getRevertReason(hash, receipt);
         await this.updateRecordStatus(hash, 'failed', receipt.gasUsed.toString(), reason, receipt.gasPrice?.toString());
         return;
-      } catch { /* keep polling */ }
+      } catch { /* 继续轮询 */ }
     }
     await this.updateRecordStatus(hash, 'failed');
   }
@@ -193,7 +211,7 @@ export class TxController {
     receipt: ethers.TransactionReceipt
   ): Promise<string | undefined> {
     try {
-      // Re-simulate the tx at the block it was mined to extract revert message
+      // 在交易被打包的区块上重新模拟，以提取回滚信息
       const tx = await this.rpc((p) => p.getTransaction(hash));
       if (!tx) return undefined;
 
@@ -209,10 +227,10 @@ export class TxController {
       );
       return undefined;
     } catch (e: unknown) {
-      // ethers decodes the revert reason from the error
+      // ethers 会从错误中解析回滚原因
       const err = e as { reason?: string; data?: string; message?: string };
       if (err.reason) return err.reason;
-      // Try to decode custom error or raw message
+      // 尝试解析自定义错误或原始消息
       const msg = err.message ?? '';
       const match = msg.match(/reverted with reason string ['"](.*?)['"]/);
       if (match) return match[1];
@@ -223,14 +241,17 @@ export class TxController {
   }
 
   async getHistory(): Promise<TxRecord[]> {
-    const result = await chrome.storage.local.get(TX_HISTORY_KEY);
-    return result[TX_HISTORY_KEY] ?? [];
+    return (await getPersistentValue<TxRecord[]>(TX_HISTORY_KEY)) ?? [];
   }
 
   private async saveRecord(record: TxRecord): Promise<void> {
     const history = await this.getHistory();
     history.unshift(record);
-    await chrome.storage.local.set({ [TX_HISTORY_KEY]: history.slice(0, 200) });
+    await this.persistHistory(history);
+  }
+
+  private async persistHistory(history: TxRecord[]): Promise<void> {
+    await setPersistentValue(TX_HISTORY_KEY, history.slice(0, 200));
   }
 
   private async updateRecordStatus(
@@ -252,7 +273,7 @@ export class TxController {
           history[idx].gasFeeWei = (BigInt(gasUsed) * BigInt(effectiveGasPrice)).toString();
         }
       }
-      await chrome.storage.local.set({ [TX_HISTORY_KEY]: history });
+      await this.persistHistory(history);
     }
   }
 }

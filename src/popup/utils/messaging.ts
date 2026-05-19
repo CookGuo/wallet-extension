@@ -7,12 +7,13 @@ import {
   MUX_CONTROLLER_CHANNEL,
   MUX_NOTIFICATION_CHANNEL,
 } from '../../shared/constants';
-import type { WalletState, PendingRequest } from '../../shared/types';
+import type { WalletState, PendingRequest, TxRecord } from '../../shared/types';
 import type { NetworkController } from '../../background/controllers/NetworkController';
 import type { TxController } from '../../background/controllers/TxController';
 import type { KeyringController } from '../../background/controllers/KeyringController';
+import type { UiSurfaceMode } from '../../shared/types';
 
-// ── Connection state ──────────────────────────────────────────────────────────
+// ── 连接状态 ──────────────────────────────────────────────────────────
 
 type PendingCall = { resolve: (v: unknown) => void; reject: (e: Error) => void };
 
@@ -31,7 +32,7 @@ function connect() {
 
   ctrlStream = controller;
 
-  // Route RPC responses back to waiting promises
+  // 将 RPC 响应回传给等待中的 Promise
   controller.on('data', (msg: { id: string; result?: unknown; error?: string }) => {
     const pending = pendingCalls.get(msg.id);
     if (!pending) return;
@@ -40,7 +41,7 @@ function connect() {
     else pending.resolve(msg.result);
   });
 
-  // Route state push notifications to subscribers
+  // 将状态推送通知分发给订阅者
   notification.on('data', (msg: { method: string; params: [WalletState] }) => {
     if (msg.method === 'sendUpdate') {
       stateListeners.forEach((fn) => fn(msg.params[0]));
@@ -52,14 +53,14 @@ function connect() {
     const err = new Error('Background disconnected');
     pendingCalls.forEach((p) => p.reject(err));
     pendingCalls.clear();
-    // Reconnect — background SW may be waking up
+    // 重新连接，后台 service worker 可能刚刚唤醒
     setTimeout(connect, 100);
   });
 }
 
 connect();
 
-// ── RPC call ──────────────────────────────────────────────────────────────────
+// ── RPC 调用 ──────────────────────────────────────────────────────────────────
 
 function rpcCall<T>(method: string, params?: unknown): Promise<T> {
   return new Promise((resolve, reject) => {
@@ -73,7 +74,7 @@ function rpcCall<T>(method: string, params?: unknown): Promise<T> {
   });
 }
 
-// ── State push subscription ───────────────────────────────────────────────────
+// ── 状态推送订阅 ───────────────────────────────────────────────────
 
 export function onStateUpdate(fn: (state: WalletState) => void): () => void {
   stateListeners.push(fn);
@@ -83,10 +84,10 @@ export function onStateUpdate(fn: (state: WalletState) => void): () => void {
   };
 }
 
-// ── Typed bgAPI ───────────────────────────────────────────────────────────────
+// ── 类型化 bgAPI ───────────────────────────────────────────────────────────────
 
 export const bgAPI = {
-  // ── Vault / auth ────────────────────────────────────────────────────────────
+  // ── 钱包 / 认证 ────────────────────────────────────────────────────────────
   getState: () =>
     rpcCall<WalletState>('wallet_getState'),
 
@@ -105,7 +106,7 @@ export const bgAPI = {
   isUnlocked: () =>
     rpcCall<boolean>('wallet_isUnlocked'),
 
-  // ── Accounts ────────────────────────────────────────────────────────────────
+  // ── 账户 ────────────────────────────────────────────────────────────────
   getAccounts: () =>
     rpcCall<ReturnType<KeyringController['getAccounts']>>('wallet_getAccounts'),
 
@@ -124,7 +125,7 @@ export const bgAPI = {
   switchAccount: (address: string) =>
     rpcCall<string | null>('wallet_switchAccount', { address }),
 
-  // ── Networks ────────────────────────────────────────────────────────────────
+  // ── 网络 ────────────────────────────────────────────────────────────────
   getNetworks: () =>
     rpcCall<ReturnType<NetworkController['getNetworks']>>('wallet_getNetworks'),
 
@@ -134,7 +135,7 @@ export const bgAPI = {
   addNetwork: (params: Parameters<NetworkController['addNetwork']>[0]) =>
     rpcCall<ReturnType<NetworkController['getNetworks']>>('wallet_addNetwork', params),
 
-  // ── Balances / gas ──────────────────────────────────────────────────────────
+  // ── 余额 / Gas ──────────────────────────────────────────────────────────
   getBalance: (address: string) =>
     rpcCall<string>('wallet_getBalance', { address }),
 
@@ -147,7 +148,7 @@ export const bgAPI = {
   getGasPrice: () =>
     rpcCall<string>('wallet_getGasPrice'),
 
-  // ── Transactions / signing ──────────────────────────────────────────────────
+  // ── 交易 / 签名 ────────────────────────────────────────────────────────────────
   sendTransaction: (params: Parameters<TxController['sendTransaction']>[0]) =>
     rpcCall<string>('wallet_sendTransaction', params),
 
@@ -164,7 +165,13 @@ export const bgAPI = {
   getTransactionHistory: () =>
     rpcCall<Awaited<ReturnType<TxController['getHistory']>>>('wallet_getTransactionHistory'),
 
-  // ── API keys ────────────────────────────────────────────────────────────────
+  upsertTransactionHistory: (record: TxRecord) =>
+    rpcCall<{ success: true }>('wallet_upsertTransactionHistory', { record }),
+
+  clearTransactionHistory: () =>
+    rpcCall<{ success: true }>('wallet_clearTransactionHistory'),
+
+  // ── API Key ────────────────────────────────────────────────────────────────
   getAlchemyKey: () =>
     rpcCall<string | null>('wallet_getAlchemyKey'),
 
@@ -183,7 +190,7 @@ export const bgAPI = {
   clearEtherscanKey: () =>
     rpcCall<{ success: true }>('wallet_clearEtherscanKey'),
 
-  // ── Pending DApp request management ────────────────────────────────────────
+  // ── 待处理 DApp 请求管理 ────────────────────────────────────────
   approveDAppConnect: (requestId: string, accounts: string[]) =>
     rpcCall<{ success: true }>('wallet_approveDAppConnect', { requestId, accounts }),
 
@@ -198,4 +205,11 @@ export const bgAPI = {
 
   revokePermission: (origin: string) =>
     rpcCall<{ success: true }>('wallet_revokePermission', { origin }),
+
+  // ── UI 表现模式 ────────────────────────────────────────────────────────
+  getUiSurface: () =>
+    rpcCall<UiSurfaceMode>('wallet_getUiSurface'),
+
+  setUiSurface: (surface: UiSurfaceMode, openTarget = true) =>
+    rpcCall<{ success: true }>('wallet_setUiSurface', { surface, openTarget }),
 };

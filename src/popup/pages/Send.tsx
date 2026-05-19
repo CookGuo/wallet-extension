@@ -17,8 +17,8 @@ const SPEED_LABELS: Record<SpeedPreset, string> = {
 };
 
 function calcPresetFees(baseFeeGwei: number, networkPriorityGwei: number): Record<SpeedPreset, { maxFee: number; priority: number }> {
-  // Use network's suggested priority as floor — different chains have very different minimums
-  // (Ethereum ~1.5 Gwei, Polygon ~30 Gwei, BSC ~1 Gwei)
+  // 将网络建议的 priority fee 作为下限，不同链的最低值差异很大
+  // （Ethereum 约 1.5 Gwei，Polygon 约 30 Gwei，BSC 约 1 Gwei）
   const p = Math.max(networkPriorityGwei, 1.5);
   return {
     slow:   { priority: p * 0.8,  maxFee: baseFeeGwei * 1.2 + p * 0.8 },
@@ -32,7 +32,7 @@ function gweiToWei(gwei: number): bigint {
   return BigInt(Math.round(gwei * 1e9));
 }
 
-// ── Address Picker Modal ───────────────────────────────────────────────────────
+// ── 地址选择弹窗 ───────────────────────────────────────────────────────
 function AddressPickerModal({
   currentAddress,
   accounts,
@@ -87,7 +87,7 @@ function AddressPickerModal({
         </div>
 
         <div className="overflow-y-auto flex-1 px-5 pb-6 flex flex-col gap-4">
-          {/* My other accounts */}
+          {/* 我的其他账户 */}
           {filteredAccounts.length > 0 && (
             <div>
               <p className="text-white/40 text-xs uppercase tracking-wider mb-2">我的账户</p>
@@ -111,7 +111,7 @@ function AddressPickerModal({
             </div>
           )}
 
-          {/* Recent addresses */}
+          {/* 最近地址 */}
           {filteredRecent.length > 0 && (
             <div>
               <p className="text-white/40 text-xs uppercase tracking-wider mb-2">最近 3 天</p>
@@ -147,7 +147,7 @@ function AddressPickerModal({
   );
 }
 
-// ── Gas Modal ──────────────────────────────────────────────────────────────────
+// ── Gas 弹窗 ──────────────────────────────────────────────────────────────────
 function GasModal({
   baseFeeGwei,
   networkPriorityGwei,
@@ -190,13 +190,13 @@ function GasModal({
         <div className="w-10 h-1 bg-white/20 rounded-full mx-auto -mt-2 mb-1" />
         <h3 className="text-white font-bold text-lg">Gas 费用设置</h3>
 
-        {/* Base fee info */}
+        {/* Base fee 信息 */}
         <div className="flex justify-between text-xs text-white/40 px-1">
           <span>当前 Base Fee</span>
           <span>{baseFeeGwei.toFixed(4)} Gwei</span>
         </div>
 
-        {/* Speed tabs */}
+        {/* 速度选项卡 */}
         <div className="grid grid-cols-4 gap-1">
           {(['slow', 'normal', 'fast', 'custom'] as SpeedPreset[]).map((s) => (
             <button
@@ -209,7 +209,7 @@ function GasModal({
           ))}
         </div>
 
-        {/* Preset detail */}
+        {/* 预设详情 */}
         {speed !== 'custom' && (
           <div className="card flex flex-col gap-2 text-xs">
             <div className="flex justify-between text-white/60">
@@ -227,7 +227,7 @@ function GasModal({
           </div>
         )}
 
-        {/* Custom inputs */}
+        {/* 自定义输入 */}
         {speed === 'custom' && (
           <div className="card flex flex-col gap-3">
             <div>
@@ -255,12 +255,12 @@ function GasModal({
           </div>
         )}
 
-        {/* EIP-1559 note */}
+        {/* EIP-1559 说明 */}
         <p className="text-white/25 text-xs px-1">
           实际支付 = min(maxFee, baseFee + priority) × gasUsed，多余退回。
         </p>
 
-        {/* Estimated fee */}
+        {/* 预估手续费 */}
         <div className="flex justify-between text-sm px-1">
           <span className="text-white/50">预估手续费</span>
           <span className="text-white font-medium">≈ {estimatedFeeEth} {symbol}</span>
@@ -274,7 +274,7 @@ function GasModal({
   );
 }
 
-// ── Send Page ──────────────────────────────────────────────────────────────────
+// ── 发送页 ──────────────────────────────────────────────────────────────────
 export default function Send() {
   const navigate = useNavigate();
   const { selectedAddress, accounts, networks, selectedChainId } = useWalletStore();
@@ -334,7 +334,7 @@ export default function Send() {
       .catch(() => {});
   }, [selectedChainId]);
 
-  // Load recent addresses from tx history (last 3 days, sent from current account)
+  // 从交易历史加载最近地址（最近 3 天，且由当前账户发出）
   useEffect(() => {
     if (!selectedAddress) return;
     bgAPI.getTransactionHistory().then((history) => {
@@ -346,7 +346,7 @@ export default function Send() {
         if (tx.from.toLowerCase() !== selectedAddress.toLowerCase()) continue;
         if (!tx.to) continue;
         const addr = tx.to.toLowerCase();
-        // Skip own accounts
+        // 排除自己的账户
         if (accounts.some((a) => a.address.toLowerCase() === addr)) continue;
         if (seen.has(addr)) continue;
         seen.add(addr);
@@ -363,7 +363,7 @@ export default function Send() {
       try {
         let params: TxParams;
         if (isToken && isValidAddress(tokenAddress)) {
-          // wallet_buildERC20Transfer is not in bgAPI — build locally instead
+          // bgAPI 里没有 wallet_buildERC20Transfer，所以改为本地构造
           const { ethers } = await import('ethers');
           const iface = new ethers.Interface(ERC20_TRANSFER_ABI);
           const data = iface.encodeFunctionData('transfer', [to, parseEther(amount)]);
@@ -373,7 +373,7 @@ export default function Send() {
         }
         const gas = await bgAPI.estimateGas(params);
         setEstimatedGas(gas);
-      } catch { /* keep previous estimate */ }
+      } catch { /* 保留上一次预估结果 */ }
     }, 500);
     return () => clearTimeout(timer);
   }, [to, amount, isToken, tokenAddress]);
@@ -454,7 +454,7 @@ export default function Send() {
       <h2 className="text-xl font-bold mb-6 text-white">发送</h2>
 
       <div className="flex flex-col gap-4 flex-1">
-        {/* Token toggle */}
+        {/* 代币切换 */}
         <div className="flex gap-2">
           <button
             className={`flex-1 py-2 rounded-xl text-sm font-medium transition-colors ${!isToken ? 'bg-indigo-500 text-white' : 'bg-white/10 text-white/60'}`}
@@ -511,7 +511,7 @@ export default function Send() {
             value={amount} onChange={(e) => setAmount(e.target.value)} />
         </div>
 
-        {/* Gas row */}
+        {/* Gas 行 */}
         <button
           className="card flex items-center justify-between hover:bg-white/10 transition-colors w-full text-left"
           onClick={() => setShowGasModal(true)}

@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { bgAPI } from '../utils/messaging';
 import { shortenAddress, formatEther } from '../../shared/utils';
 import type { TxParams } from '../../shared/types';
+import { isSidePanelSurface } from '../utils/surface';
 
 interface PendingTxRequest {
   id: string;
@@ -14,10 +15,19 @@ interface PendingTxRequest {
 }
 
 export default function TxConfirm() {
+  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const requestId = searchParams.get('requestId') ?? '';
   const [request, setRequest] = useState<PendingTxRequest | null>(null);
   const [loading, setLoading] = useState(false);
+
+  const finish = () => {
+    if (isSidePanelSurface()) {
+      navigate('/home', { replace: true });
+      return;
+    }
+    window.close();
+  };
 
   useEffect(() => {
     bgAPI.getPendingRequests().then((reqs) => {
@@ -32,16 +42,16 @@ export default function TxConfirm() {
     try {
       const hash = await bgAPI.sendTransaction(request.payload.txParams);
       await bgAPI.approvePendingRequest(requestId, hash);
-      window.close();
+      finish();
     } catch (e) {
       await bgAPI.rejectPendingRequest(requestId);
-      window.close();
+      finish();
     }
   };
 
   const reject = async () => {
     await bgAPI.rejectPendingRequest(requestId);
-    window.close();
+    finish();
   };
 
   if (!request) {
@@ -55,8 +65,8 @@ export default function TxConfirm() {
   const { txParams, origin } = request.payload;
 
   return (
-    <div className="flex flex-col h-full p-6">
-      <div className="flex-1 flex flex-col gap-4">
+    <div className="flex flex-col h-full overflow-hidden p-6">
+      <div className="flex-1 min-h-0 overflow-y-auto flex flex-col gap-4">
         <div className="text-center">
           <div className="w-16 h-16 bg-orange-500/20 border border-orange-500/40 rounded-2xl flex items-center justify-center text-3xl mx-auto mb-3">
             📤
@@ -93,7 +103,7 @@ export default function TxConfirm() {
         </div>
       </div>
 
-      <div className="flex gap-3">
+      <div className="flex gap-3 shrink-0 pt-4">
         <button className="flex-1 btn-secondary" onClick={reject}>拒绝</button>
         <button className="flex-1 btn-primary" onClick={approve} disabled={loading}>
           {loading ? '发送中...' : '确认'}

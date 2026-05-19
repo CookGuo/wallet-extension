@@ -5,6 +5,7 @@ import { PermissionController } from './controllers/PermissionController';
 import { AccountController } from './controllers/AccountController';
 import { createBgAPI } from './bgAPI';
 import { createDAppHandler } from './dappHandler';
+import { UiSurfaceController } from './controllers/UiSurfaceController';
 import type { WalletState, PendingRequest } from '../shared/types';
 import pump from 'pump';
 import ObjectMultiplex from 'obj-multiplex';
@@ -13,7 +14,7 @@ import { createEngineStream } from 'json-rpc-middleware-stream';
 import { PortStream } from '../shared/utils/PortStream';
 import { MUX_PROVIDER_CHANNEL, MUX_CONTROL_CHANNEL, PORT_NAME_CONTENT, PORT_NAME_UI, MUX_CONTROLLER_CHANNEL, MUX_NOTIFICATION_CHANNEL } from '../shared/constants';
 
-// ── Dev hot-reload ──────────────────────────────────────────────────────────
+// ── 开发热重载 ──────────────────────────────────────────────────────────
 declare const __DEV__: boolean;
 if (typeof __DEV__ !== 'undefined' && __DEV__) {
   let lastTimestamp = 0;
@@ -27,7 +28,7 @@ if (typeof __DEV__ !== 'undefined' && __DEV__) {
         chrome.runtime.reload();
       }
       lastTimestamp = t;
-    } catch { /* file not ready yet */ }
+    } catch { /* 文件尚未准备好 */ }
   };
   setInterval(poll, 1500);
 }
@@ -38,16 +39,17 @@ const networkCtrl = new NetworkController();
 const txCtrl = new TxController(networkCtrl, keyringCtrl);
 const permissionCtrl = new PermissionController();
 const accountCtrl = new AccountController();
+const uiSurfaceCtrl = new UiSurfaceController();
 
-// Control streams for all connected content scripts — used to push events (accountsChanged, chainChanged)
+// 所有已连接内容脚本的控制流，用于推送事件（accountsChanged、chainChanged）
 const contentControlStreams = new Set<ReturnType<InstanceType<typeof ObjectMultiplex>['createStream']>>();
-// Notification streams for all connected popup instances — used to push state updates
+// 所有已连接弹窗实例的通知流，用于推送状态更新
 const uiNotificationStreams = new Set<ReturnType<InstanceType<typeof ObjectMultiplex>['createStream']>>();
 
 function broadcastEvent(event: string, data: unknown) {
   const msg = { event, data };
   contentControlStreams.forEach((stream) => {
-    try { stream.write(msg); } catch { /* tab may have closed */ }
+    try { stream.write(msg); } catch { /* 标签页可能已关闭 */ }
   });
   broadcastStateUpdate().catch(() => {});
 }
@@ -56,13 +58,13 @@ async function broadcastStateUpdate() {
   const state = await getState();
   const msg = { method: 'sendUpdate', params: [state] };
   uiNotificationStreams.forEach((stream) => {
-    try { stream.write(msg); } catch { /* popup closed */ }
+    try { stream.write(msg); } catch { /* 弹窗已关闭 */ }
   });
 }
 
-// Pending DApp requests awaiting user approval in popup
-// resolve/reject live in memory; payload is also persisted to session storage
-// so popup can read them even after the approval window was closed and reopened.
+// 等待用户在 popup 中批准的 DApp 请求
+// resolve/reject 保存在内存中；payload 也会持久化到会话存储中
+// 这样弹窗关闭后重新打开仍然能读到它们
 const pendingRequests = new Map<
   string,
   { resolve: (v: unknown) => void; reject: (e: Error) => void; payload: unknown }
@@ -78,17 +80,21 @@ async function persistPendingPayloads() {
 async function removePendingPayload(requestId: string) {
   pendingRequests.delete(requestId);
   await persistPendingPayloads();
+  await broadcastStateUpdate();
 }
 
 async function init() {
-  await networkCtrl.init();
-  await permissionCtrl.init();
-  await accountCtrl.init();
+  await Promise.all([
+    uiSurfaceCtrl.init(),
+    networkCtrl.init(),
+    permissionCtrl.init(),
+    accountCtrl.init(),
+  ]);
 }
 
 init().catch(console.error);
 
-// Auto-lock after 15 minutes idle
+// 空闲 15 分钟后自动锁定
 let lockTimer: ReturnType<typeof setTimeout> | null = null;
 function resetLockTimer() {
   if (lockTimer) clearTimeout(lockTimer);
@@ -100,7 +106,7 @@ async function getState(): Promise<WalletState> {
   const unlocked = keyringCtrl.getIsUnlocked();
   const accounts = unlocked ? keyringCtrl.getAccounts() : [];
   const selectedAddress = accountCtrl.getSelectedAddress();
-  // Read persisted payloads so popup gets them even if this SW instance has no in-memory callbacks
+  // 读取持久化的 payload，这样即使当前 SW 实例没有内存回调，弹窗也能拿到
   const session = await chrome.storage.session.get(PENDING_SESSION_KEY);
   const pendingPayloads: PendingRequest[] = (session[PENDING_SESSION_KEY] ?? []) as PendingRequest[];
   return {
@@ -117,10 +123,11 @@ async function getState(): Promise<WalletState> {
   };
 }
 
-// ── Wire up the two handlers ────────────────────────────────────────────────
+// ── 连接两个处理器 ────────────────────────────────────────────────
 
 const bgAPI = createBgAPI({
   keyringCtrl, networkCtrl, txCtrl, permissionCtrl, accountCtrl,
+  uiSurfaceCtrl,
   getState,
   broadcastEvent,
   pendingRequests,
@@ -132,9 +139,11 @@ const handleDAppMessage = createDAppHandler({
   pendingRequests,
   persistPendingPayloads,
   removePendingPayload,
+  broadcastStateUpdate,
+  hasUiConnections: () => uiNotificationStreams.size > 0,
 });
 
-// UI method name → bgAPI method mapping
+// UI 方法名 → bgAPI 方法映射
 const UI_METHOD_MAP: Record<string, keyof typeof bgAPI> = {
   wallet_getState:            'getState',
   wallet_generateMnemonic:    'generateMnemonic',
@@ -159,6 +168,8 @@ const UI_METHOD_MAP: Record<string, keyof typeof bgAPI> = {
   wallet_signMessage:         'signMessage',
   wallet_signTypedData:       'signTypedData',
   wallet_getTransactionHistory: 'getTransactionHistory',
+  wallet_upsertTransactionHistory: 'upsertTransactionHistory',
+  wallet_clearTransactionHistory: 'clearTransactionHistory',
   wallet_getAlchemyKey:       'getAlchemyKey',
   wallet_setAlchemyKey:       'setAlchemyKey',
   wallet_clearAlchemyKey:     'clearAlchemyKey',
@@ -170,6 +181,8 @@ const UI_METHOD_MAP: Record<string, keyof typeof bgAPI> = {
   wallet_rejectPendingRequest:  'rejectPendingRequest',
   wallet_getPendingRequests:    'getPendingRequests',
   wallet_revokePermission:      'revokePermission',
+  wallet_getUiSurface:          'getUiSurface',
+  wallet_setUiSurface:          'setUiSurface',
 };
 
 chrome.runtime.onConnect.addListener((port) => {
@@ -198,15 +211,15 @@ chrome.runtime.onConnect.addListener((port) => {
       try {
         const result = await (bgAPI[uiMethod] as (p: unknown) => Promise<unknown>)(req.params);
         ctrlStream.write({ id: req.id, result });
-        // Push updated state after any mutation so popup stays in sync
-        // 并不是所有的 ui调用都需要通知修改
+        // 在任意变更后推送更新状态，保证弹窗保持同步
+        // 不是所有 UI 调用都需要通知更新
         // broadcastStateUpdate().catch(() => {});
       } catch (e) {
         ctrlStream.write({ id: req.id, error: (e as Error).message });
       }
     });
 
-    // Push initial state immediately so popup doesn't need a separate getState call
+    // 立即推送初始状态，这样弹窗不需要额外再调一次 getState
     broadcastStateUpdate().catch(() => {});
     return;
   }

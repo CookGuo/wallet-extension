@@ -25,7 +25,7 @@ export async function fetchOnChainHistory(
   page = 1,
   offset = 50,
 ): Promise<TxRecord[]> {
-  // Use Etherscan V2 unified endpoint for supported chains
+  // 对支持的链使用 Etherscan V2 统一入口
   const baseUrl = ETHERSCAN_V2_CHAINS.has(chainId) ? ETHERSCAN_V2_API : apiUrl;
 
   const params = new URLSearchParams({
@@ -71,8 +71,8 @@ export async function fetchOnChainHistory(
   }));
 }
 
-/** Merge on-chain records with local pending records.
- *  Local pending entries that already appear on-chain are dropped. */
+/** 将链上记录与本地待确认记录合并。
+ *  已经出现在链上的本地待确认项会被移除。 */
 export function mergeHistory(onChain: TxRecord[], localPending: TxRecord[]): TxRecord[] {
   const onChainHashes = new Set(onChain.map((t) => t.hash.toLowerCase()));
   const pendingOnly = localPending.filter(

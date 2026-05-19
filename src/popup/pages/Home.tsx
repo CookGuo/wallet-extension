@@ -4,6 +4,8 @@ import { useWalletStore } from '../store/walletStore';
 import { bgAPI } from '../utils/messaging';
 import { shortenAddress, formatEther } from '../../shared/utils';
 import { fetchOnChainHistory, mergeHistory } from '../utils/explorerApi';
+import { isSidePanelSurface } from '../utils/surface';
+import SurfaceToggleButton from '../components/SurfaceToggleButton';
 
 interface TxRecord {
   hash: string;
@@ -25,7 +27,7 @@ interface TxRecord {
   failReason?: string;
 }
 
-// ── Transaction Detail Modal ──────────────────────────────────────────────────
+// ── 交易详情弹窗 ──────────────────────────────────────────────────
 function TxDetailModal({
   tx,
   networks,
@@ -37,7 +39,7 @@ function TxDetailModal({
 }) {
   const [hashCopied, setHashCopied] = useState(false);
 
-  // Resolve explorer URL from the transaction's own chainId, not the current network
+  // 使用交易自身的 chainId 来解析浏览器地址，而不是当前网络
   const txNetwork = networks.find((n) => n.chainId === tx.chainId);
   const explorerUrl = txNetwork?.explorerUrl;
   const statusColor = (s: TxRecord['status']) =>
@@ -136,18 +138,18 @@ function TxDetailModal({
       className="fixed inset-0 z-50 flex items-end justify-center"
       onClick={onClose}
     >
-      {/* Backdrop */}
+      {/* 背景遮罩 */}
       <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" />
 
-      {/* Sheet */}
+      {/* 底部抽屉 */}
       <div
         className="relative w-full bg-[#141420] rounded-t-3xl p-6 flex flex-col gap-4 max-h-[90vh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Handle */}
+        {/* 拖拽条 */}
         <div className="w-10 h-1 bg-white/20 rounded-full mx-auto -mt-2 mb-1" />
 
-        {/* Status badge */}
+        {/* 状态徽标 */}
         <div className="flex items-center justify-between">
           <h3 className="text-white font-bold text-lg">交易详情</h3>
           <span
@@ -157,7 +159,7 @@ function TxDetailModal({
           </span>
         </div>
 
-        {/* Hash */}
+        {/* 哈希 */}
         <div className="card flex flex-col gap-1">
           <span className="text-white/40 text-xs">交易哈希</span>
           <div className="flex items-center justify-between gap-2">
@@ -171,7 +173,7 @@ function TxDetailModal({
           </div>
         </div>
 
-        {/* Detail rows */}
+        {/* 详情行 */}
         <div className="card flex flex-col divide-y divide-white/10">
           {rows.map(({ label, value }) => (
             <div key={label} className="flex items-start justify-between gap-3 py-2.5 first:pt-0 last:pb-0">
@@ -181,7 +183,7 @@ function TxDetailModal({
           ))}
         </div>
 
-        {/* Actions */}
+        {/* 操作 */}
         <div className="flex gap-2 mt-1">
           {explorerUrl && (
             <a
@@ -202,9 +204,10 @@ function TxDetailModal({
   );
 }
 
-// ── Home Page ─────────────────────────────────────────────────────────────────
+// ── 首页 ─────────────────────────────────────────────────────────────────
 export default function Home() {
   const navigate = useNavigate();
+  const sidePanel = isSidePanelSurface();
   const { accounts, selectedAddress, networks, selectedChainId, lock, switchAccount, switchNetwork } =
     useWalletStore();
   const [balance, setBalance] = useState('0');
@@ -276,9 +279,9 @@ export default function Home() {
   if (!currentAccount) return null;
 
   return (
-    <div className="flex flex-col h-full">
-      {/* Header */}
-      <div className="flex items-center justify-between px-4 pt-4 pb-2">
+    <div className="flex flex-col h-full overflow-hidden">
+      {/* 头部 */}
+      <div className="flex items-center justify-between px-4 pt-4 pb-2 gap-2">
         <button
           onClick={() => setShowNetworks(!showNetworks)}
           className="flex items-center gap-1 bg-white/10 rounded-full px-3 py-1 text-xs text-white/80 hover:bg-white/20"
@@ -292,12 +295,15 @@ export default function Home() {
         >
           {currentAccount.name} ▾
         </button>
-        <button onClick={() => navigate('/settings')} className="text-white/50 hover:text-white text-lg">
-          ⚙️
-        </button>
+        <div className="ml-auto flex items-center gap-2">
+          {!sidePanel && <SurfaceToggleButton compact className="h-7" />}
+          <button onClick={() => navigate('/settings')} className="text-white/50 hover:text-white text-lg">
+            ⚙️
+          </button>
+        </div>
       </div>
 
-      {/* Network dropdown */}
+      {/* 网络下拉菜单 */}
       {showNetworks && (
         <div className="mx-4 mb-2 card z-10">
           {networks.map((n) => (
@@ -319,7 +325,7 @@ export default function Home() {
         </div>
       )}
 
-      {/* Account dropdown */}
+      {/* 账户下拉菜单 */}
       {showAccounts && (
         <div className="mx-4 mb-2 card z-10">
           {accounts.map((a) => (
@@ -343,7 +349,7 @@ export default function Home() {
         </div>
       )}
 
-      {/* Balance card */}
+      {/* 余额卡片 */}
       <div className="mx-4 mt-2 card text-center">
         <button
           className="flex items-center justify-center gap-1.5 mx-auto mb-1 group"
@@ -376,20 +382,41 @@ export default function Home() {
         </div>
       </div>
 
-      {/* Actions */}
-      <div className="flex gap-3 mx-4 mt-4">
-        <button className="flex-1 btn-primary py-2 text-sm" onClick={() => navigate('/send')}>
-          发送
-        </button>
-        <button className="flex-1 btn-secondary py-2 text-sm" onClick={() => navigate('/receive')}>
-          接收
-        </button>
-      </div>
+      {/* 操作 */}
+      {sidePanel ? (
+        <div className="grid grid-cols-2 gap-2 mx-4 mt-4">
+          <button className="card text-left hover:bg-white/10 transition-colors" onClick={() => navigate('/send')}>
+            <p className="text-white font-medium text-sm">发送</p>
+            <p className="text-white/40 text-[11px]">转账 / 代币</p>
+          </button>
+          <button className="card text-left hover:bg-white/10 transition-colors" onClick={() => navigate('/receive')}>
+            <p className="text-white font-medium text-sm">接收</p>
+            <p className="text-white/40 text-[11px]">二维码 / 地址</p>
+          </button>
+          <button className="card text-left hover:bg-white/10 transition-colors" onClick={() => navigate('/accounts')}>
+            <p className="text-white font-medium text-sm">账户</p>
+            <p className="text-white/40 text-[11px]">切换 / 导入</p>
+          </button>
+          <button className="card text-left hover:bg-white/10 transition-colors" onClick={() => navigate('/settings')}>
+            <p className="text-white font-medium text-sm">设置</p>
+            <p className="text-white/40 text-[11px]">网络 / RPC</p>
+          </button>
+        </div>
+      ) : (
+        <div className="flex gap-3 mx-4 mt-4">
+          <button className="flex-1 btn-primary py-2 text-sm" onClick={() => navigate('/send')}>
+            发送
+          </button>
+          <button className="flex-1 btn-secondary py-2 text-sm" onClick={() => navigate('/receive')}>
+            接收
+          </button>
+        </div>
+      )}
 
-      {/* TX History */}
-      <div className="flex-1 mx-4 mt-4">
+      {/* 交易历史 */}
+      <div className="flex-1 min-h-0 overflow-y-auto mx-4 mt-4">
         <div className="flex items-center justify-between mb-2">
-          <h3 className="text-white/60 text-xs uppercase tracking-wider">交易记录</h3>
+          <h3 className="text-white/60 text-xs uppercase tracking-wider">近期交易</h3>
           <button
             onClick={loadHistory}
             disabled={historyLoading}
@@ -405,12 +432,12 @@ export default function Home() {
           <div className="text-center text-white/30 text-sm mt-8">暂无交易记录</div>
         ) : (
           <div className="flex flex-col gap-2">
-            {txHistory.map((tx) => {
+            {txHistory.slice(0, sidePanel ? 8 : 20).map((tx) => {
               const isSend = tx.from.toLowerCase() === currentAccount.address.toLowerCase();
               return (
               <button
                 key={tx.hash}
-                className="card flex items-center justify-between hover:bg-white/10 transition-colors w-full text-left"
+                className="card flex items-center justify-between hover:bg-white/10 transition-colors w-full text-left py-3"
                 onClick={() => setSelectedTx(tx)}
               >
                 <div className="flex items-center gap-2">
@@ -439,17 +466,19 @@ export default function Home() {
         )}
       </div>
 
-      {/* Lock */}
-      <div className="mx-4 my-4">
-        <button
-          className="w-full text-white/30 text-xs hover:text-white/60 transition-colors"
-          onClick={() => lock()}
-        >
-          锁定钱包
-        </button>
-      </div>
+      {/* 锁定 */}
+      {!sidePanel && (
+        <div className="mx-4 my-4">
+          <button
+            className="w-full text-white/30 text-xs hover:text-white/60 transition-colors"
+            onClick={() => lock()}
+          >
+            锁定钱包
+          </button>
+        </div>
+      )}
 
-      {/* TX Detail Modal */}
+      {/* 交易详情弹窗 */}
       {selectedTx && (
         <TxDetailModal
           tx={selectedTx}

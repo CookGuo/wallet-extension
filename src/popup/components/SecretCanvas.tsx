@@ -2,7 +2,7 @@ import React, { useEffect, useRef } from 'react';
 
 interface WordCanvasProps {
   word: string;
-  index: number;        // 1-based
+  index: number;        // 从 1 开始
   addressHint?: string;
   addressIndex?: number;
 }
@@ -25,7 +25,7 @@ const WordCanvas = React.memo(function WordCanvas({
 
     const dpr = window.devicePixelRatio || 1;
 
-    // 精确对应 CSS 尺寸 × dpr，保证 1:1 映射不模糊
+    // 精确对应 CSS 尺寸 × dpr，保证 1:1 映射不失真
     canvas.width = MNEMONIC_WORD_W * dpr;
     canvas.height = MNEMONIC_WORD_H * dpr;
 

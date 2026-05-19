@@ -11,6 +11,7 @@ module.exports = (env, argv) => {
   return {
     entry: {
       popup: './src/popup/index.tsx',
+      sidepanel: './src/sidepanel/index.tsx',
       ses: './src/ses/index.ts',
       sandbox: './src/sandbox/index.ts',
       offscreen: './src/offscreen/index.ts',
@@ -59,6 +60,11 @@ module.exports = (env, argv) => {
         template: './public/popup.html',
         filename: 'popup.html',
         chunks: ['popup'],
+      }),
+      new HtmlWebpackPlugin({
+        template: './public/sidepanel.html',
+        filename: 'sidepanel.html',
+        chunks: ['sidepanel'],
       }),
       new HtmlWebpackPlugin({
         template: './public/ses.html',

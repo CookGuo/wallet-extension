@@ -31,14 +31,14 @@ export default function ImportPrivateKey() {
   }
 
   return (
-    <div className="flex flex-col h-full p-6">
+    <div className="flex flex-col h-full overflow-hidden p-6">
       <button onClick={() => navigate(-1)} className="text-white/50 text-sm mb-6 text-left">
         ← 返回
       </button>
       <h2 className="text-xl font-bold mb-2 text-white">导入私钥</h2>
       <p className="text-white/50 text-sm mb-6">使用私钥导入账户（不会覆盖已有钱包）</p>
 
-      <div className="flex flex-col gap-4 flex-1">
+      <div className="flex flex-col gap-4 flex-1 min-h-0 overflow-y-auto">
         <div>
           <label className="label">私钥</label>
           <textarea
@@ -64,7 +64,8 @@ export default function ImportPrivateKey() {
         <div className="bg-yellow-500/20 border border-yellow-500/30 rounded-xl p-3 text-yellow-300 text-xs">
           ⚠️ 请确保在安全环境中输入私钥，切勿在公共场所操作。
         </div>
-        <div className="flex-1" />
+      </div>
+      <div className="shrink-0 w-full pt-4">
         <button className="btn-primary" onClick={handleImport} disabled={loading}>
           {loading ? '导入中...' : '导入账户'}
         </button>

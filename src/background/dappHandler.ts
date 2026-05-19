@@ -1,8 +1,8 @@
 /**
- * dappHandler — routes DApp JSON-RPC requests from content scripts.
+ * dappHandler - 将内容脚本发来的 DApp JSON-RPC 请求路由到后台。
  *
- * All methods here originate from external DApps via the inpage provider.
- * They must never be callable from the popup UI directly.
+ * 这里的所有方法都来自外部 DApp 注入的 provider。
+ * 它们绝不能被弹窗 UI 直接调用。
  */
 
 import type { NetworkController } from './controllers/NetworkController';
@@ -20,10 +20,31 @@ export type DAppHandlerContext = {
   pendingRequests: Map<string, { resolve: (v: unknown) => void; reject: (e: Error) => void; payload: unknown }>;
   persistPendingPayloads: () => Promise<void>;
   removePendingPayload: (id: string) => Promise<void>;
+  broadcastStateUpdate: () => Promise<void>;
+  hasUiConnections: () => boolean;
 };
 
 export function createDAppHandler(ctx: DAppHandlerContext) {
-  const { networkCtrl, txCtrl, permissionCtrl, keyringCtrl, pendingRequests, persistPendingPayloads, removePendingPayload } = ctx;
+  const {
+    networkCtrl,
+    txCtrl,
+    permissionCtrl,
+    keyringCtrl,
+    pendingRequests,
+    persistPendingPayloads,
+    removePendingPayload,
+    broadcastStateUpdate,
+    hasUiConnections,
+  } = ctx;
+
+  function openFallbackPopup(route: string): void {
+    chrome.windows.create({
+      url: chrome.runtime.getURL(`popup.html#${route}`),
+      type: 'popup',
+      width: 375,
+      height: 600,
+    });
+  }
 
   async function requestAccounts(origin: string): Promise<string[]> {
     if (permissionCtrl.hasPermission(origin)) {
@@ -37,16 +58,18 @@ export function createDAppHandler(ctx: DAppHandlerContext) {
         reject,
         payload: { method: 'eth_requestAccounts', origin },
       });
-      persistPendingPayloads();
-
       const isLocked = !keyringCtrl.getIsUnlocked();
-      const connectUrl = `popup.html#/dapp-connect?requestId=${requestId}&origin=${encodeURIComponent(origin)}`;
-      const unlockUrl  = `popup.html#/unlock?requestId=${requestId}&origin=${encodeURIComponent(origin)}`;
-      const url = chrome.runtime.getURL(isLocked ? unlockUrl : connectUrl);
+      const route = isLocked
+          ? `/unlock?requestId=${requestId}&origin=${encodeURIComponent(origin)}`
+          : `/dapp-connect?requestId=${requestId}&origin=${encodeURIComponent(origin)}`;
 
-      chrome.action.openPopup?.().catch(() => {
-        chrome.windows.create({ url, type: 'popup', width: 375, height: 600 });
-      });
+      void (async () => {
+        await persistPendingPayloads();
+        await broadcastStateUpdate();
+        if (!hasUiConnections()) {
+          openFallbackPopup(route);
+        }
+      })();
     });
   }
 
@@ -61,13 +84,13 @@ export function createDAppHandler(ctx: DAppHandlerContext) {
         reject,
         payload: { method: 'eth_sendTransaction', txParams, origin },
       });
-      persistPendingPayloads();
-      chrome.windows.create({
-        url: chrome.runtime.getURL(`popup.html#/tx-confirm?requestId=${requestId}`),
-        type: 'popup',
-        width: 375,
-        height: 600,
-      });
+      void (async () => {
+        await persistPendingPayloads();
+        await broadcastStateUpdate();
+        if (!hasUiConnections()) {
+          openFallbackPopup(`/tx-confirm?requestId=${requestId}`);
+        }
+      })();
     });
   }
 
@@ -82,13 +105,13 @@ export function createDAppHandler(ctx: DAppHandlerContext) {
         reject,
         payload: { method, address, data, origin },
       });
-      persistPendingPayloads();
-      chrome.windows.create({
-        url: chrome.runtime.getURL(`popup.html#/sign-request?requestId=${requestId}`),
-        type: 'popup',
-        width: 375,
-        height: 600,
-      });
+      void (async () => {
+        await persistPendingPayloads();
+        await broadcastStateUpdate();
+        if (!hasUiConnections()) {
+          openFallbackPopup(`/sign-request?requestId=${requestId}`);
+        }
+      })();
     });
   }
 

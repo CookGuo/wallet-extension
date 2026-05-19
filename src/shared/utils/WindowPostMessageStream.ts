@@ -3,11 +3,11 @@ import { Duplex } from 'readable-stream';
 const STREAM_MSG_TYPE = '__evm_wallet_stream__';
 
 /**
- * Wraps window.postMessage as a Node.js Duplex stream.
- * Uses name/target to distinguish direction and avoid echo loops.
+ * 将 window.postMessage 封装成 Node.js Duplex 流。
+ * 使用 name/target 区分方向，避免回声循环。
  *
- * inpage side:  new WindowPostMessageStream('inpage', 'content')
- * content side: new WindowPostMessageStream('content', 'inpage')
+ * inpage 侧：new WindowPostMessageStream('inpage', 'content')
+ * content 侧：new WindowPostMessageStream('content', 'inpage')
  */
 export class WindowPostMessageStream extends Duplex {
   private _name: string;
@@ -28,7 +28,7 @@ export class WindowPostMessageStream extends Duplex {
       ) return;
 
       if (!this.push(event.data.data)) {
-        // backpressure — not critical for extension messaging
+        // 背压对扩展消息传递不重要
       }
     };
 

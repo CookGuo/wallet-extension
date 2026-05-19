@@ -13,7 +13,7 @@ function MnemonicGrid({ wordCount, words, onChange, readOnly = false }: Mnemonic
   const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
 
   const handleChange = (index: number, value: string) => {
-    // Handle paste of full mnemonic
+    // 处理整段助记词粘贴
     const trimmed = value.trim();
     if (trimmed.includes(' ')) {
       const pasted = trimmed.split(/\s+/).slice(0, wordCount);
@@ -108,7 +108,7 @@ export default function ImportWallet() {
   };
 
   return (
-    <div className="flex flex-col h-full p-6">
+    <div className="flex flex-col h-full overflow-hidden p-6">
       <button onClick={() => navigate(-1)} className="text-white/50 text-sm mb-4 text-left">← 返回</button>
       <h2 className="text-xl font-bold mb-1 text-white">导入助记词</h2>
       <p className="text-white/50 text-sm mb-4">输入助记词以恢复已有钱包</p>
@@ -129,38 +129,41 @@ export default function ImportWallet() {
         </button>
       </div>
 
-      <div className="flex flex-col gap-4 flex-1">
-        <MnemonicGrid
-          wordCount={wordCount}
-          words={words}
-          onChange={(w) => { setWords(w); setError(null); }}
-        />
+      <div className="flex flex-col gap-4 flex-1 min-h-0 overflow-hidden">
+        <div className="flex-1 min-h-0 overflow-y-auto flex flex-col gap-4">
+          <MnemonicGrid
+            wordCount={wordCount}
+            words={words}
+            onChange={(w) => { setWords(w); setError(null); }}
+          />
 
-        <div>
-          <label className="label">设置密码</label>
-          <input
-            type="password"
-            className="input-field"
-            placeholder="至少8位密码"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-          />
+          <div>
+            <label className="label">设置密码</label>
+            <input
+              type="password"
+              className="input-field"
+              placeholder="至少8位密码"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
+          </div>
+          <div>
+            <label className="label">确认密码</label>
+            <input
+              type="password"
+              className="input-field"
+              placeholder="再次输入密码"
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+            />
+          </div>
+          {error && <p className="text-red-400 text-sm">{error}</p>}
         </div>
-        <div>
-          <label className="label">确认密码</label>
-          <input
-            type="password"
-            className="input-field"
-            placeholder="再次输入密码"
-            value={confirmPassword}
-            onChange={(e) => setConfirmPassword(e.target.value)}
-          />
+        <div className="shrink-0 pt-2">
+          <button className="btn-primary" onClick={handleImport} disabled={loading}>
+            {loading ? '导入中...' : '导入钱包'}
+          </button>
         </div>
-        {error && <p className="text-red-400 text-sm">{error}</p>}
-        <div className="flex-1" />
-        <button className="btn-primary" onClick={handleImport} disabled={loading}>
-          {loading ? '导入中...' : '导入钱包'}
-        </button>
       </div>
     </div>
   );

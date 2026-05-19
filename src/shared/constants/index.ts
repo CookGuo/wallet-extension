@@ -1,6 +1,6 @@
 import type { Network } from '../types';
 
-// Alchemy URL templates — insert API key to activate
+// Alchemy 网址模板，填入 API 密钥后即可启用
 export const ALCHEMY_RPC_TEMPLATES: Record<number, string> = {
   1:        'https://eth-mainnet.g.alchemy.com/v2/{KEY}',
   11155111: 'https://eth-sepolia.g.alchemy.com/v2/{KEY}',
@@ -19,21 +19,21 @@ export const RPC_FALLBACKS: Record<number, string[]> = {
   1:        ['https://ethereum.publicnode.com', 'https://eth.llamarpc.com'],
   11155111: ['https://ethereum-sepolia-rpc.publicnode.com', 'https://rpc2.sepolia.org'],
   56:       ['https://bsc-dataseed.binance.org', 'https://bsc.publicnode.com'],
-  137:      ['https://polygon-rpc.com', 'https://polygon.publicnode.com'],
+  137:      ['https://polygon.publicnode.com', 'https://polygon-rpc.com'],
   42161:    ['https://arb1.arbitrum.io/rpc', 'https://arbitrum.publicnode.com'],
 };
 
-// Nodes that reliably support eth_sendRawTransaction (no API key required)
+// 可稳定支持 eth_sendRawTransaction 的节点（不需要 API 密钥）
 export const BROADCAST_RPC: Record<number, string> = {
   1:        'https://ethereum.publicnode.com',
   11155111: 'https://ethereum-sepolia-rpc.publicnode.com',
   56:       'https://bsc-dataseed.binance.org',
-  137:      'https://polygon-rpc.com',
+  137:      'https://polygon.publicnode.com',
   42161:    'https://arb1.arbitrum.io/rpc',
 };
 export const ETHERSCAN_V2_API = 'https://api.etherscan.io/v2/api';
 
-// ChainIds supported by Etherscan V2 (use V2 endpoint instead of per-chain URLs)
+// Etherscan V2 支持的 ChainId（使用 V2 入口而不是各链单独网址）
 export const ETHERSCAN_V2_CHAINS = new Set([1, 11155111, 56, 137, 42161, 10, 8453]);
 
 export const DEFAULT_NETWORKS: Network[] = [

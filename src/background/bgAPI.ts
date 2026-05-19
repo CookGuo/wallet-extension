@@ -1,10 +1,11 @@
 /**
- * bgAPI — typed interface for UI (popup) → background calls.
+ * bgAPI - UI（弹窗）调用后台的类型化接口。
  *
- * The popup calls these methods directly via chrome.runtime.sendMessage with
- * the method name as the key. This module centralises all wallet_* dispatch
- * so that adding a new bg capability means: (1) add a method here, (2) add
- * the matching case in handleUIMessage, (3) call it from the popup.
+ * 弹窗会以方法名作为 key，通过 chrome.runtime.sendMessage 直接调用这些方法。
+ * 这个模块统一了所有 wallet_* 分发逻辑，因此新增后台能力时只需要：
+ * 1. 在这里新增一个方法
+ * 2. 在 handleUIMessage 中加对应分支
+ * 3. 从弹窗中调用它
  */
 
 import type { KeyringController } from './controllers/KeyringController';
@@ -12,7 +13,8 @@ import type { NetworkController } from './controllers/NetworkController';
 import type { TxController } from './controllers/TxController';
 import type { PermissionController } from './controllers/PermissionController';
 import type { AccountController } from './controllers/AccountController';
-import type { WalletState, PendingRequest } from '../shared/types';
+import type { WalletState, PendingRequest, TxRecord } from '../shared/types';
+import type { UiSurfaceMode } from '../shared/types';
 import { HDKeyring } from './keyring/HDKeyring';
 import {
   getAlchemyKey, setAlchemyKey, clearAlchemyKey,
@@ -25,6 +27,7 @@ export type BgAPIContext = {
   txCtrl: TxController;
   permissionCtrl: PermissionController;
   accountCtrl: AccountController;
+  uiSurfaceCtrl: { getSurface: () => UiSurfaceMode; setSurface: (surface: UiSurfaceMode, openTarget?: boolean) => Promise<void> };
   getState: () => Promise<WalletState>;
   broadcastEvent: (event: string, data: unknown) => void;
   pendingRequests: Map<string, { resolve: (v: unknown) => void; reject: (e: Error) => void; payload: unknown }>;
@@ -32,10 +35,10 @@ export type BgAPIContext = {
 };
 
 export function createBgAPI(ctx: BgAPIContext) {
-  const { keyringCtrl, networkCtrl, txCtrl, permissionCtrl, accountCtrl, getState, broadcastEvent, pendingRequests, removePendingPayload } = ctx;
+  const { keyringCtrl, networkCtrl, txCtrl, permissionCtrl, accountCtrl, uiSurfaceCtrl, getState, broadcastEvent, pendingRequests, removePendingPayload } = ctx;
 
   return {
-    // ── Vault / auth ──────────────────────────────────────────────────────────
+    // ── 钱包 / 认证 ──────────────────────────────────────────────────────────
     async getState(): Promise<WalletState> {
       return getState();
     },
@@ -69,7 +72,7 @@ export function createBgAPI(ctx: BgAPIContext) {
       return keyringCtrl.getIsUnlocked();
     },
 
-    // ── Accounts ──────────────────────────────────────────────────────────────
+    // ── 账户 ──────────────────────────────────────────────────────────────
     async getAccounts() {
       return keyringCtrl.getAccounts();
     },
@@ -98,7 +101,7 @@ export function createBgAPI(ctx: BgAPIContext) {
       return accountCtrl.getSelectedAddress();
     },
 
-    // ── Networks ──────────────────────────────────────────────────────────────
+    // ── 网络 ──────────────────────────────────────────────────────────────
     async getNetworks() {
       return networkCtrl.getNetworks();
     },
@@ -115,7 +118,7 @@ export function createBgAPI(ctx: BgAPIContext) {
       return networkCtrl.getNetworks();
     },
 
-    // ── Balances / gas ────────────────────────────────────────────────────────
+    // ── 余额 / 燃料费 ────────────────────────────────────────────────────────
     async getBalance(params: { address: string }): Promise<string> {
       return txCtrl.getBalance(params.address);
     },
@@ -132,7 +135,7 @@ export function createBgAPI(ctx: BgAPIContext) {
       return txCtrl.getGasPrice();
     },
 
-    // ── Transactions / signing ────────────────────────────────────────────────
+    // ── 交易 / 签名 ────────────────────────────────────────────────
     async sendTransaction(params: Parameters<typeof txCtrl.sendTransaction>[0]): Promise<string> {
       return txCtrl.sendTransaction(params);
     },
@@ -154,7 +157,17 @@ export function createBgAPI(ctx: BgAPIContext) {
       return txCtrl.getHistory();
     },
 
-    // ── API keys ──────────────────────────────────────────────────────────────
+    async upsertTransactionHistory(params: { record: TxRecord }): Promise<{ success: true }> {
+      await txCtrl.upsertHistory(params.record);
+      return { success: true };
+    },
+
+    async clearTransactionHistory(): Promise<{ success: true }> {
+      await txCtrl.clearHistory();
+      return { success: true };
+    },
+
+    // ── API 密钥 ──────────────────────────────────────────────────────────────
     async getAlchemyKey() {
       return getAlchemyKey();
     },
@@ -183,7 +196,7 @@ export function createBgAPI(ctx: BgAPIContext) {
       return { success: true };
     },
 
-    // ── Pending DApp request management (called by popup approval pages) ──────
+    // ── 待处理 DApp 请求管理（由弹窗审批页调用） ──────
     async approveDAppConnect(params: { requestId: string; accounts: string[] }): Promise<{ success: true }> {
       const pending = pendingRequests.get(params.requestId);
       if (pending) {
@@ -220,6 +233,16 @@ export function createBgAPI(ctx: BgAPIContext) {
 
     async revokePermission(params: { origin: string }): Promise<{ success: true }> {
       await permissionCtrl.revokePermission(params.origin);
+      return { success: true };
+    },
+
+    // ── UI 表现模式 ──────────────────────────────────────────────────────
+    async getUiSurface(): Promise<UiSurfaceMode> {
+      return uiSurfaceCtrl.getSurface();
+    },
+
+    async setUiSurface(params: { surface: UiSurfaceMode; openTarget?: boolean }): Promise<{ success: true }> {
+      await uiSurfaceCtrl.setSurface(params.surface, params.openTarget ?? true);
       return { success: true };
     },
   };

@@ -24,7 +24,7 @@ export default function RpcSettings() {
     });
   }, []);
 
-  // ── Alchemy ──
+  // ── Alchemy 节点配置 ──
   const handleAlchemyTest = async () => {
     if (!alchemyKey.trim()) return;
     setAlchemyStatus('testing');
@@ -55,7 +55,7 @@ export default function RpcSettings() {
     await bgAPI.clearAlchemyKey();
   };
 
-  // ── Etherscan ──
+  // ── Etherscan API 配置 ──
   const handleEtherscanTest = async () => {
     if (!etherscanKey.trim()) return;
     setEtherscanStatus('testing');
@@ -90,12 +90,13 @@ export default function RpcSettings() {
   };
 
   return (
-    <div className="flex flex-col h-full p-6">
+    <div className="flex flex-col h-full overflow-hidden p-6">
       <button onClick={() => navigate(-1)} className="text-white/50 text-sm mb-4 text-left">← 返回</button>
       <h2 className="text-xl font-bold mb-1 text-white">RPC 节点配置</h2>
       <p className="text-white/50 text-sm mb-6">配置 API Key 获得更快、更准确的链上数据</p>
 
-      {/* Alchemy */}
+      <div className="flex-1 min-h-0 overflow-y-auto pr-1">
+      {/* Alchemy 配置 */}
       <div className="card flex flex-col gap-4 mb-4">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 bg-indigo-500/20 rounded-xl flex items-center justify-center text-xl">⚗️</div>
@@ -126,7 +127,7 @@ export default function RpcSettings() {
         )}
       </div>
 
-      {/* Etherscan */}
+      {/* Etherscan 配置 */}
       <div className="card flex flex-col gap-4 mb-6">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 bg-blue-500/20 rounded-xl flex items-center justify-center text-xl">🔍</div>
@@ -183,6 +184,7 @@ export default function RpcSettings() {
             </p>
           </div>
         </div>
+      </div>
       </div>
     </div>
   );

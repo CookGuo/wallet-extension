@@ -10,10 +10,16 @@ import Settings from './pages/Settings'
 import AccountManager from './pages/AccountManager'
 import AddNetwork from './pages/AddNetwork'
 import RpcSettings from './pages/RpcSettings'
+import CreateWallet from './pages/CreateWallet'
+import ImportWallet from './pages/ImportWallet'
+import ImportPrivateKey from './pages/ImportPrivateKey'
+import ExportSecrets from './pages/ExportSecrets'
 import DAppConnect from './pages/DAppConnect'
 import TxConfirm from './pages/TxConfirm'
 import SignRequest from './pages/SignRequest'
 import IframeRoute from './components/IframeRoute'
+import SidePanelFrame from './components/SidePanelFrame'
+import { isSidePanelSurface } from './utils/surface'
 
 export default function App() {
   const { isInitialized, isUnlocked, loadState, loading, pendingRequests } = useWalletStore()
@@ -28,15 +34,19 @@ export default function App() {
 
     const hash = window.location.hash.replace('#', '')
 
-    // If the popup was opened directly to an approval page, let it render as-is
+    // 如果弹窗是直接打开到审批页，就保持原样渲染
     if (
       hash.startsWith('/dapp-connect') ||
       hash.startsWith('/tx-confirm') ||
-      hash.startsWith('/sign-request')
+      hash.startsWith('/sign-request') ||
+      hash.startsWith('/create-wallet') ||
+      hash.startsWith('/import-wallet') ||
+      hash.startsWith('/import-private-key') ||
+      hash.startsWith('/export')
     ) return
     if (hash.startsWith('/unlock') && hash.includes('requestId')) return
 
-    // Check for any pending DApp requests and redirect to the first one
+    // 检查是否有待处理的 DApp 请求，并跳转到第一个
     if (pendingRequests.length > 0) {
       const first = pendingRequests[0]
       const { method, origin, address } = first.payload as { method: string; origin?: string; address?: string }
@@ -48,7 +58,7 @@ export default function App() {
       }
 
       if (!isUnlocked) {
-        // Unlock first, then come back to the pending request
+        // 先解锁，再回到待处理请求
         if (method === 'eth_requestAccounts' && origin) {
           navigate(`/unlock?requestId=${id}&origin=${encodeURIComponent(origin)}`, { replace: true })
         } else {
@@ -84,14 +94,14 @@ export default function App() {
     )
   }
 
-  return (
+  const routeTree = (
     <>
       <IframeRoute />
       <Routes>
         <Route path="/welcome" element={<Welcome />} />
-        <Route path="/create-wallet/*" element={<div className="h-full" />} />
-        <Route path="/import-wallet" element={<div className="h-full" />} />
-        <Route path="/import-private-key" element={<div className="h-full" />} />
+        <Route path="/create-wallet" element={<CreateWallet />} />
+        <Route path="/import-wallet" element={<ImportWallet />} />
+        <Route path="/import-private-key" element={<ImportPrivateKey />} />
         <Route path="/unlock" element={<Unlock />} />
         <Route path="/home" element={<Home />} />
         <Route path="/send" element={<Send />} />
@@ -99,7 +109,7 @@ export default function App() {
         <Route path="/settings" element={<Settings />} />
         <Route path="/accounts" element={<AccountManager />} />
         <Route path="/add-network" element={<AddNetwork />} />
-        <Route path="/export/*" element={<div className="h-full" />} />
+        <Route path="/export" element={<ExportSecrets />} />
         <Route path="/rpc-settings" element={<RpcSettings />} />
         <Route path="/dapp-connect" element={<DAppConnect />} />
         <Route path="/tx-confirm" element={<TxConfirm />} />
@@ -107,5 +117,11 @@ export default function App() {
         <Route path="*" element={<Navigate to="/welcome" replace />} />
       </Routes>
     </>
+  )
+
+  return (
+    isSidePanelSurface()
+      ? <SidePanelFrame>{routeTree}</SidePanelFrame>
+      : routeTree
   )
 }

@@ -1,8 +1,8 @@
 import { Duplex } from 'readable-stream';
 
 /**
- * Wraps a chrome.runtime.Port as a Node.js Duplex stream.
- * Allows ObjectMultiplex to pipe over a chrome port.
+ * 将 chrome.runtime.Port 封装成 Node.js Duplex 流。
+ * 让 ObjectMultiplex 可以通过 chrome 端口进行管道传输。
  */
 export class PortStream extends Duplex {
   private _port: chrome.runtime.Port;
@@ -13,7 +13,7 @@ export class PortStream extends Duplex {
 
     port.onMessage.addListener((msg: unknown) => {
       if (!this.push(msg)) {
-        // backpressure — not critical for extension use, just drain
+        // 背压对扩展场景不重要，直接 drain 即可
       }
     });
 
@@ -23,7 +23,7 @@ export class PortStream extends Duplex {
   }
 
   _read() {
-    // data is pushed from port.onMessage, nothing to do here
+    // 数据由 port.onMessage 推送，这里无需处理
   }
 
   _write(chunk: unknown, _encoding: string, callback: (err?: Error | null) => void) {

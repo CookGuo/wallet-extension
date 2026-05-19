@@ -18,13 +18,13 @@ export default function AccountManager() {
   }
 
   return (
-    <div className="flex flex-col h-full p-6">
+    <div className="flex flex-col h-full overflow-hidden p-6">
       <button onClick={() => navigate(-1)} className="text-white/50 text-sm mb-6 text-left">
         ← 返回
       </button>
       <h2 className="text-xl font-bold mb-6 text-white">账户管理</h2>
 
-      <div className="flex flex-col gap-2 flex-1">
+      <div className="flex flex-col gap-2 flex-1 min-h-0 overflow-y-auto">
         {accounts.map(acc => (
           <div
             key={acc.address}
@@ -46,10 +46,10 @@ export default function AccountManager() {
             </div>
             {acc.address === selectedAddress && <span className="text-indigo-400 text-sm">✓</span>}
           </div>
-        ))}
+          ))}
       </div>
 
-      <div className="flex flex-col gap-2 mt-4">
+      <div className="flex flex-col gap-2 mt-4 shrink-0">
         <button className="btn-primary" onClick={handleAdd} disabled={loading}>
           {loading ? '派生中...' : '+ 添加账户'}
         </button>

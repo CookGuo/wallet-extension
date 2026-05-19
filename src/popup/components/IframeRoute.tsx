@@ -68,6 +68,9 @@ export default function IframeRoute() {
     };
   }, [bgApi]);
 
+
+
+  // 每次路由变化后，同步最新数据给 iframe
   useEffect(() => {
     if (!connectionRef.current) return;
     void uiApiRef.current.getInitialSyncData()
@@ -95,7 +98,7 @@ export default function IframeRoute() {
         src={chrome.runtime.getURL('ses.html')}
         className="h-full w-full border-0"
       />
-      {/* 最小方案里 sandbox.html 只做隐藏 runtime 预留，不参与当前业务链路。
+      {/* 最小方案里 sandbox.html 仅作为隐藏运行时预留，不参与当前业务链路。
       <iframe
         title="SES Sandbox Runtime"
         src={chrome.runtime.getURL('sandbox.html')}

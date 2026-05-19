@@ -4,8 +4,8 @@ import { useNavigate } from 'react-router-dom'
 export default function Welcome() {
   const navigate = useNavigate()
   return (
-    <div className="flex flex-col items-center justify-between h-full p-6">
-      <div className="flex-1 flex flex-col items-center justify-center gap-6">
+    <div className="flex flex-col items-center justify-between h-full overflow-hidden p-6">
+      <div className="flex-1 min-h-0 overflow-y-auto flex flex-col items-center justify-center gap-6 w-full">
         <div className="w-24 h-24 bg-indigo-500 rounded-3xl flex items-center justify-center text-5xl shadow-lg shadow-indigo-500/30">
           💼
         </div>
@@ -15,7 +15,7 @@ export default function Welcome() {
         </p>
       </div>
 
-      <div className="w-full flex flex-col gap-3">
+      <div className="w-full flex flex-col gap-3 shrink-0 pt-4">
         <button className="btn-primary" onClick={() => navigate('/create-wallet')}>
           创建新钱包
         </button>

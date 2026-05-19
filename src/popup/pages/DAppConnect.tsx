@@ -1,29 +1,39 @@
 import React, { useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useWalletStore } from '../store/walletStore';
 import { shortenAddress } from '../../shared/utils';
 import { bgAPI } from '../utils/messaging';
+import { isSidePanelSurface } from '../utils/surface';
 
 export default function DAppConnect() {
+  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const requestId = searchParams.get('requestId') ?? '';
   const origin = decodeURIComponent(searchParams.get('origin') ?? '');
   const { accounts, selectedAddress } = useWalletStore();
   const [selected, setSelected] = useState<string>(selectedAddress ?? accounts[0]?.address ?? '');
 
+  const finish = () => {
+    if (isSidePanelSurface()) {
+      navigate('/home', { replace: true });
+      return;
+    }
+    window.close();
+  };
+
   const approve = async () => {
     await bgAPI.approveDAppConnect(requestId, [selected]);
-    window.close();
+    finish();
   };
 
   const reject = async () => {
     await bgAPI.rejectPendingRequest(requestId);
-    window.close();
+    finish();
   };
 
   return (
-    <div className="flex flex-col h-full p-6">
-      <div className="flex-1 flex flex-col gap-6">
+    <div className="flex flex-col h-full overflow-hidden p-6">
+      <div className="flex-1 min-h-0 overflow-y-auto flex flex-col gap-6">
         <div className="text-center">
           <div className="w-16 h-16 bg-indigo-500/20 border border-indigo-500/40 rounded-2xl flex items-center justify-center text-3xl mx-auto mb-3">
             🔗
@@ -62,7 +72,7 @@ export default function DAppConnect() {
         </div>
       </div>
 
-      <div className="flex gap-3">
+      <div className="flex gap-3 shrink-0 pt-4">
         <button className="flex-1 btn-secondary" onClick={reject}>拒绝</button>
         <button className="flex-1 btn-primary" onClick={approve} disabled={!selected}>
           连接

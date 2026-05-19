@@ -1,3 +1,5 @@
+import { getPersistentValue, setPersistentValue } from '../store/PersistentStore';
+
 const PERMISSIONS_KEY = 'wallet_permissions';
 
 export interface SitePermission {
@@ -10,9 +12,9 @@ export class PermissionController {
   private permissions: Map<string, SitePermission> = new Map();
 
   async init(): Promise<void> {
-    const result = await chrome.storage.local.get(PERMISSIONS_KEY);
-    const saved: SitePermission[] = result[PERMISSIONS_KEY] ?? [];
-    for (const p of saved) {
+    const saved = await getPersistentValue<SitePermission[]>(PERMISSIONS_KEY);
+    const list = saved ?? [];
+    for (const p of list) {
       this.permissions.set(p.origin, p);
     }
   }
@@ -41,8 +43,6 @@ export class PermissionController {
   }
 
   private async persist(): Promise<void> {
-    await chrome.storage.local.set({
-      [PERMISSIONS_KEY]: Array.from(this.permissions.values()),
-    });
+    await setPersistentValue(PERMISSIONS_KEY, Array.from(this.permissions.values()));
   }
 }

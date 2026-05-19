@@ -4,7 +4,7 @@ import { PortStream } from '../shared/utils/PortStream';
 import { WindowPostMessageStream } from '../shared/utils/WindowPostMessageStream';
 import { MUX_PROVIDER_CHANNEL, MUX_CONTROL_CHANNEL, PORT_NAME_CONTENT } from '../shared/constants';
 
-// Inject inpage script into the page
+// 将 inpage 脚本注入到页面中
 function injectScript() {
   const script = document.createElement('script');
   script.src = chrome.runtime.getURL('inpage.js');
@@ -14,7 +14,7 @@ function injectScript() {
 
 injectScript();
 
-// ── Page-side mux (communicates with inpage via postMessage stream) ──────────
+// ── 页面侧多路复用器（通过 postMessage 与 inpage 通信） ──────────
 const pageStream = new WindowPostMessageStream('content', 'inpage');
 const pageMux = new ObjectMultiplex();
 pump(pageMux, pageStream, pageMux, (err) => {
@@ -24,7 +24,7 @@ pump(pageMux, pageStream, pageMux, (err) => {
 const pageProviderStream = pageMux.createStream(MUX_PROVIDER_CHANNEL);
 const pageControlStream  = pageMux.createStream(MUX_CONTROL_CHANNEL);
 
-// ── Background-side mux (communicates with background via chrome port) ───────
+// ── 后台侧多路复用器（通过 chrome port 与后台通信） ───────
 let bgMux: InstanceType<typeof ObjectMultiplex> | null = null;
 let bgProviderStream: ReturnType<InstanceType<typeof ObjectMultiplex>['createStream']> | null = null;
 let bgControlStream:  ReturnType<InstanceType<typeof ObjectMultiplex>['createStream']> | null = null;
@@ -38,19 +38,19 @@ function connectToBackground() {
   bgMux = new ObjectMultiplex();
   pump(bgMux, portStream, bgMux, (err) => {
     if (err) console.warn('[EVM Wallet] bg stream error:', err.message);
-    // Reconnect after a short delay when the SW restarts
+    // 当 service worker 重启后，延迟一会儿再重连
     setTimeout(connectToBackground, 1000);
   });
 
   bgProviderStream = bgMux.createStream(MUX_PROVIDER_CHANNEL);
   bgControlStream  = bgMux.createStream(MUX_CONTROL_CHANNEL);
 
-  // Pipe provider channel: page ↔ background (bidirectional)
+  // 连接 provider 通道：页面 ↔ 后台（双向）
   pump(pageProviderStream, bgProviderStream, pageProviderStream, (err) => {
     if (err) console.warn('[EVM Wallet] provider pipe error:', err?.message);
   });
 
-  // Pipe control channel: background → page (events only, one-way)
+  // 连接 control 通道：后台 → 页面（仅事件，单向）
   bgControlStream.on('data', (data: unknown) => {
     pageControlStream.write(data);
   });

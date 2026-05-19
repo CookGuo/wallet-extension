@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { bgAPI } from '../utils/messaging';
 import { shortenAddress } from '../../shared/utils';
+import { isSidePanelSurface } from '../utils/surface';
 
 interface PendingSignRequest {
   id: string;
@@ -14,10 +15,19 @@ interface PendingSignRequest {
 }
 
 export default function SignRequest() {
+  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const requestId = searchParams.get('requestId') ?? '';
   const [request, setRequest] = useState<PendingSignRequest | null>(null);
   const [loading, setLoading] = useState(false);
+
+  const finish = () => {
+    if (isSidePanelSurface()) {
+      navigate('/home', { replace: true });
+      return;
+    }
+    window.close();
+  };
 
   useEffect(() => {
     bgAPI.getPendingRequests().then((reqs) => {
@@ -39,16 +49,16 @@ export default function SignRequest() {
         result = await bgAPI.signTypedData(address, parsed.domain, parsed.types, parsed.message);
       }
       await bgAPI.approvePendingRequest(requestId, result);
-      window.close();
+      finish();
     } catch {
       await bgAPI.rejectPendingRequest(requestId);
-      window.close();
+      finish();
     }
   };
 
   const reject = async () => {
     await bgAPI.rejectPendingRequest(requestId);
-    window.close();
+    finish();
   };
 
   const isTypedData = request?.payload.method === 'eth_signTypedData_v4';
@@ -82,8 +92,8 @@ export default function SignRequest() {
   }
 
   return (
-    <div className="flex flex-col h-full p-6">
-      <div className="flex-1 flex flex-col gap-4">
+    <div className="flex flex-col h-full overflow-hidden p-6">
+      <div className="flex-1 min-h-0 overflow-y-auto flex flex-col gap-4">
         <div className="text-center">
           <div className="w-16 h-16 bg-purple-500/20 border border-purple-500/40 rounded-2xl flex items-center justify-center text-3xl mx-auto mb-3">
             ✍️
@@ -111,7 +121,7 @@ export default function SignRequest() {
         </div>
       </div>
 
-      <div className="flex gap-3 mt-4">
+      <div className="flex gap-3 mt-4 shrink-0 pt-4">
         <button className="flex-1 btn-secondary" onClick={reject}>拒绝</button>
         <button className="flex-1 btn-primary" onClick={approve} disabled={loading}>
           {loading ? '签名中...' : '签名'}

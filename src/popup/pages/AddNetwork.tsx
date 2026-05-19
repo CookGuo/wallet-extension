@@ -46,13 +46,13 @@ export default function AddNetwork() {
   }
 
   return (
-    <div className="flex flex-col h-full p-6">
+    <div className="flex flex-col h-full overflow-hidden p-6">
       <button onClick={() => navigate(-1)} className="text-white/50 text-sm mb-6 text-left">
         ← 返回
       </button>
       <h2 className="text-xl font-bold mb-6 text-white">添加网络</h2>
 
-      <div className="flex flex-col gap-4 flex-1">
+      <div className="flex flex-col gap-4 flex-1 min-h-0 overflow-y-auto">
         {[
           { key: 'name', label: '网络名称 *', placeholder: '例如：Avalanche C-Chain' },
           { key: 'rpcUrl', label: 'RPC URL *', placeholder: 'https://...' },
@@ -72,7 +72,8 @@ export default function AddNetwork() {
         ))}
 
         {error && <p className="text-red-400 text-sm">{error}</p>}
-        <div className="flex-1" />
+      </div>
+      <div className="shrink-0 w-full pt-4">
         <button className="btn-primary" onClick={handleAdd} disabled={loading}>
           {loading ? '添加中...' : '添加网络'}
         </button>
