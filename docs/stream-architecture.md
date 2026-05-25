@@ -384,7 +384,7 @@ chrome.runtime.onConnect.addListener((port) => {
 
 ## 数据流追踪：一次 `eth_chainId` 请求
 
-```
+```js
 1. DApp 调用 window.ethereum.request({ method: 'eth_chainId' })
 
 2. [inpage] rpcEngine.handle({ jsonrpc:'2.0', id:1, method:'eth_chainId', params:[] })
@@ -426,7 +426,7 @@ chrome.runtime.onConnect.addListener((port) => {
 
 事件推送是单向的，从 background 流向 inpage：
 
-```
+```js
 1. [background] 用户切换网络
    → broadcastEvent('chainChanged', '0x38')
    → 遍历 contentControlStreams，每个 controlStream.write({ event:'chainChanged', data:'0x38' })
