@@ -1,9 +1,9 @@
-import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useState, useEffect, useRef } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { formatEther as ethersFormatEther } from 'ethers';
 import { useWalletStore } from '../store/walletStore';
 import { bgAPI } from '../utils/messaging';
-import { isValidAddress, formatEther, parseEther, shortenAddress } from '../../shared/utils';
+import { isValidAddress, formatEther, parseEther, shortenAddress, shortenTokenLabel } from '../../shared/utils';
 import { ERC20_TRANSFER_ABI } from '../../shared/constants';
 import type { TxParams, TxRecord, Account } from '../../shared/types';
 
@@ -263,7 +263,9 @@ function GasModal({
         {/* 预估手续费 */}
         <div className="flex justify-between text-sm px-1">
           <span className="text-white/50">预估手续费</span>
-          <span className="text-white font-medium">≈ {estimatedFeeEth} {symbol}</span>
+            <span className="text-white font-medium">
+              ≈ {estimatedFeeEth} <span title={symbol}>{shortenTokenLabel(symbol, 8)}</span>
+            </span>
         </div>
 
         <button className="btn-primary py-3 text-sm" onClick={onClose}>
@@ -277,10 +279,12 @@ function GasModal({
 // ── 发送页 ──────────────────────────────────────────────────────────────────
 export default function Send() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { selectedAddress, accounts, networks, selectedChainId } = useWalletStore();
   const [to, setTo] = useState('');
   const [amount, setAmount] = useState('');
   const [tokenAddress, setTokenAddress] = useState('');
+  const [tokenLabel, setTokenLabel] = useState('');
   const [isToken, setIsToken] = useState(false);
   const [rawFeeData, setRawFeeData] = useState<{ maxFeePerGas: string; maxPriorityFeePerGas: string; gasPrice: string } | null>(null);
   const [estimatedGas, setEstimatedGas] = useState('21000');
@@ -294,9 +298,34 @@ export default function Send() {
   const [loading, setLoading] = useState(false);
   const [txHash, setTxHash] = useState('');
   const [error, setError] = useState('');
+  const appliedRouteRef = useRef<string>('');
 
   const currentNetwork = networks.find((n) => n.chainId === selectedChainId);
   const symbol = currentNetwork?.symbol ?? 'ETH';
+
+  useEffect(() => {
+    if (appliedRouteRef.current === location.search) return;
+    appliedRouteRef.current = location.search;
+
+    const params = new URLSearchParams(location.search);
+    const chainIdParam = Number(params.get('chainId'));
+    const nextTokenAddress = params.get('tokenAddress');
+    const nextTokenLabel = params.get('tokenSymbol') || params.get('tokenName') || '';
+
+    if (Number.isFinite(chainIdParam) && chainIdParam > 0 && chainIdParam !== selectedChainId) {
+      void bgAPI.switchNetwork(chainIdParam);
+    }
+
+    if (nextTokenAddress) {
+      setIsToken(true);
+      setTokenAddress(nextTokenAddress);
+      setTokenLabel(nextTokenLabel);
+    } else {
+      setIsToken(false);
+      setTokenAddress('');
+      setTokenLabel('');
+    }
+  }, [location.search, selectedChainId]);
 
   const baseFeeGwei = rawFeeData
     ? Math.max((Number(rawFeeData.maxFeePerGas) - Number(rawFeeData.maxPriorityFeePerGas)) / 1e9, 1)
@@ -457,18 +486,25 @@ export default function Send() {
         {/* 代币切换 */}
         <div className="flex gap-2">
           <button
-            className={`flex-1 py-2 rounded-xl text-sm font-medium transition-colors ${!isToken ? 'bg-indigo-500 text-white' : 'bg-white/10 text-white/60'}`}
-            onClick={() => setIsToken(false)}
+          className={`flex-1 py-2 rounded-xl text-sm font-medium transition-colors ${!isToken ? 'bg-indigo-500 text-white' : 'bg-white/10 text-white/60'}`}
+          onClick={() => setIsToken(false)}
+        >
+          <span title={symbol} className="truncate max-w-[8rem] inline-block align-bottom">
+            {shortenTokenLabel(symbol, 8)}
+          </span>
+        </button>
+        <button
+          className={`flex-1 py-2 rounded-xl text-sm font-medium transition-colors ${isToken ? 'bg-indigo-500 text-white' : 'bg-white/10 text-white/60'}`}
+          onClick={() => setIsToken(true)}
+        >
+          <span
+            className="truncate max-w-[10rem] inline-block align-bottom"
+            title={tokenLabel || 'ERC-20 代币'}
           >
-            {symbol}
-          </button>
-          <button
-            className={`flex-1 py-2 rounded-xl text-sm font-medium transition-colors ${isToken ? 'bg-indigo-500 text-white' : 'bg-white/10 text-white/60'}`}
-            onClick={() => setIsToken(true)}
-          >
-            ERC-20 代币
-          </button>
-        </div>
+            {shortenTokenLabel(tokenLabel || 'ERC-20 代币', 10)}
+          </span>
+        </button>
+      </div>
 
         {isToken && (
           <div>
@@ -521,7 +557,9 @@ export default function Send() {
             <span className="text-xs bg-white/10 text-white/70 rounded-full px-2 py-0.5">{SPEED_LABELS[speed]}</span>
           </div>
           <div className="text-right">
-            <span className="text-white text-xs">≈ {estimatedFeeEth} {symbol}</span>
+            <span className="text-white text-xs">
+              ≈ {estimatedFeeEth} <span title={symbol}>{shortenTokenLabel(symbol, 8)}</span>
+            </span>
             <span className="text-white/30 text-xs ml-1">›</span>
           </div>
         </button>

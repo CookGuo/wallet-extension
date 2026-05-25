@@ -17,6 +17,18 @@ interface EtherscanTx {
   maxPriorityFeePerGas?: string;
 }
 
+interface EtherscanTokenTx {
+  hash: string;
+  from: string;
+  to: string;
+  contractAddress: string;
+  tokenName?: string;
+  tokenSymbol?: string;
+  tokenDecimal?: string;
+  value: string;
+  timeStamp: string;
+}
+
 export async function fetchOnChainHistory(
   apiUrl: string,
   address: string,
@@ -68,6 +80,63 @@ export async function fetchOnChainHistory(
     gasFeeWei: tx.gasUsed && tx.gasPrice
       ? (BigInt(tx.gasUsed) * BigInt(tx.gasPrice)).toString()
       : undefined,
+  }));
+}
+
+export interface OnChainTokenTransfer {
+  hash: string;
+  from: string;
+  to: string;
+  contractAddress: string;
+  tokenName: string;
+  tokenSymbol: string;
+  tokenDecimal: number;
+  value: string;
+  timestamp: number;
+  chainId: number;
+}
+
+export async function fetchOnChainTokenTransfers(
+  apiUrl: string,
+  address: string,
+  chainId: number,
+  apiKey?: string | null,
+  page = 1,
+  offset = 100,
+): Promise<OnChainTokenTransfer[]> {
+  const baseUrl = ETHERSCAN_V2_CHAINS.has(chainId) ? ETHERSCAN_V2_API : apiUrl;
+  const params = new URLSearchParams({
+    module: 'account',
+    action: 'tokentx',
+    address,
+    sort: 'desc',
+    page: String(page),
+    offset: String(offset),
+  });
+  if (ETHERSCAN_V2_CHAINS.has(chainId)) params.set('chainid', String(chainId));
+  if (apiKey) params.set('apikey', apiKey);
+
+  const res = await fetch(`${baseUrl}?${params}`, { signal: AbortSignal.timeout(8000) });
+  if (!res.ok) throw new Error(`Explorer API ${res.status}`);
+
+  const json = await res.json();
+  if (json.status !== '1') {
+    if (json.message === 'No transactions found') return [];
+    throw new Error(json.result ?? json.message ?? 'Explorer API error');
+  }
+
+  const list: EtherscanTokenTx[] = json.result ?? [];
+  return list.map((tx) => ({
+    hash: tx.hash,
+    from: tx.from,
+    to: tx.to,
+    contractAddress: tx.contractAddress,
+    tokenName: tx.tokenName ?? 'Unknown Token',
+    tokenSymbol: tx.tokenSymbol ?? 'UNKNOWN',
+    tokenDecimal: Number(tx.tokenDecimal ?? '18') || 18,
+    value: tx.value,
+    timestamp: Number(tx.timeStamp) * 1000,
+    chainId,
   }));
 }
 
