@@ -34,8 +34,11 @@ export function createUiApi(
       return { success: true };
     },
     getInitialSyncData: async (): Promise<SesInitialSyncData> => ({
+      // url
       location: getLocation(),
+      // 同步bg的状态
       walletState: await bgAPI.getState(),
+      // 同步local数据
       localStorage: getStorageSnapshot(window.localStorage),
       sessionStorage: getStorageSnapshot(window.sessionStorage),
     }),
